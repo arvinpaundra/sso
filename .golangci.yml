@@ -1,0 +1,56 @@
+version: "2"
+
+linters:
+  default: standard
+  enable:
+    - bodyclose
+    - depguard
+    - errorlint
+  settings:
+    depguard:
+      rules:
+        domain:
+          files: ["**/internal/domain/**"]
+          deny:
+            - { pkg: net/http, desc: "domain is transport-free" }
+            - { pkg: gorm.io, desc: "domain is storage-free" }
+            - { pkg: github.com/zitadel/oidc, desc: "the OIDC library is an adapter" }
+            - { pkg: github.com/arvinpaundra/sso/internal/application, desc: "domain imports no outer layer" }
+            - { pkg: github.com/arvinpaundra/sso/internal/infrastructure, desc: "domain imports no outer layer" }
+            - { pkg: github.com/arvinpaundra/sso/internal/interfaces, desc: "domain imports no outer layer" }
+        application:
+          files: ["**/internal/application/**"]
+          deny:
+            - { pkg: net/http, desc: "use cases are transport-free" }
+            - { pkg: gorm.io, desc: "use cases are storage-free" }
+            - { pkg: github.com/arvinpaundra/sso/internal/infrastructure, desc: "depend on domain interfaces" }
+            - { pkg: github.com/arvinpaundra/sso/internal/interfaces, desc: "depend on domain interfaces" }
+        identity-context:
+          files: ["**/internal/domain/identity/**"]
+          deny:
+            - { pkg: github.com/arvinpaundra/sso/internal/domain/session, desc: "refer to it by ID" }
+            - { pkg: github.com/arvinpaundra/sso/internal/domain/client, desc: "refer to it by ID" }
+            - { pkg: github.com/arvinpaundra/sso/internal/domain/grant, desc: "refer to it by ID" }
+        session-context:
+          files: ["**/internal/domain/session/**"]
+          deny:
+            - { pkg: github.com/arvinpaundra/sso/internal/domain/identity, desc: "refer to it by ID" }
+            - { pkg: github.com/arvinpaundra/sso/internal/domain/client, desc: "refer to it by ID" }
+            - { pkg: github.com/arvinpaundra/sso/internal/domain/grant, desc: "refer to it by ID" }
+        client-context:
+          files: ["**/internal/domain/client/**"]
+          deny:
+            - { pkg: github.com/arvinpaundra/sso/internal/domain/identity, desc: "refer to it by ID" }
+            - { pkg: github.com/arvinpaundra/sso/internal/domain/session, desc: "refer to it by ID" }
+            - { pkg: github.com/arvinpaundra/sso/internal/domain/grant, desc: "refer to it by ID" }
+        grant-context:
+          files: ["**/internal/domain/grant/**"]
+          deny:
+            - { pkg: github.com/arvinpaundra/sso/internal/domain/identity, desc: "refer to it by ID" }
+            - { pkg: github.com/arvinpaundra/sso/internal/domain/session, desc: "refer to it by ID" }
+            - { pkg: github.com/arvinpaundra/sso/internal/domain/client, desc: "refer to it by ID" }
+
+formatters:
+  enable:
+    - gofmt
+    - goimports

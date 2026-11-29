@@ -1,0 +1,31 @@
+name: release
+on:
+  push:
+    tags: ["v*.*.*"]
+  # Rolls back to a tag whose run is too old for GitHub's re-run button.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to release, e.g. v1.0.0"
+        required: true
+permissions:
+  contents: read
+  packages: write
+# One release at a time; a second tag waits instead of racing the first rollout.
+concurrency:
+  group: release
+  cancel-in-progress: false
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ env.TAG }}
+
+      # TODO: build and push the backend image, apply pending migrations, then roll out.
+      # A rollout that never becomes healthy must be undone so the previous version keeps serving.
+      - name: deploy
+        run: echo "::notice::api release for $TAG not configured yet"

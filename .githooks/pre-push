@@ -1,0 +1,4 @@
+#!/bin/sh
+# Blocks a push that fails the fast gate (build, lint, `go test -short`).
+# CI runs the full gate, including the tests that need a database.
+exec bun scripts/verify.ts --fast

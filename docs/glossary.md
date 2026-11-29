@@ -1,0 +1,19 @@
+# Glossary (ubiquitous language)
+
+Code, database tables, docs and issues use these words. A new domain term is added here before it is used.
+
+| Term | Meaning | Don't say | Context |
+|---|---|---|---|
+| **Account** | One person's identity on the platform | user | identity |
+| **Identity** | A provider login (Google) linked to an Account | social account | identity |
+| **Subject** | The public, stable `acc_…` ID that Clients see | user ID | identity |
+| **SSO Session** | Being signed in at `auth.<domain>` | login, token | session |
+| **Client** | A registered app | app, platform | client |
+| **Connection** | The record that an Account has used a Client | connected app | client |
+| **Client Session** | A Client's own session; the SSO does not store it | session | outside the SSO |
+| **Authorization Code** | Single-use code a Client exchanges for tokens | auth token | grant |
+| **Refresh Token Family** | All rotations of one refresh token; revoked together | session | grant |
+| **Sign-out** | Ends the SSO Session and notifies Clients | logout | session |
+| **Revoke** | Invalidates an SSO Session, Connection or Refresh Token Family | delete | all |
+
+Names fixed by OpenID Connect (`/logout`, `sub`, `client_id`, "back-channel logout") stay as the specification writes them.

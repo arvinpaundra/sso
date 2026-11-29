@@ -1,0 +1,81 @@
+# Code conventions
+
+## Layout
+
+```
+main.go
+cmd/                         cobra commands: root, rest
+internal/
+  domain/<context>/          aggregates, value objects, domain events, errors, repository interfaces
+  application/<context>/     use cases, one per file
+  interfaces/rest/           router, handler, middleware, request and response types
+  infrastructure/<context>/  GORM models and repositories, unit of work, adapters to outside services
+  core/                      shared, domain-free helpers
+  config/  database/
+migrations/                  YYYYMMDDHHMMSS_name.up.sql and .down.sql
+```
+
+Bounded contexts: `identity`, `session`, `client`, `grant`. A folder is created when its first file is.
+
+## Dependencies
+
+`interfaces` → `application` → `domain` ← `infrastructure`. `cmd` wires them. `golangci-lint` (depguard) enforces:
+
+- `domain` imports no `net/http`, GORM, OIDC library or outer layer.
+- `application` imports no `net/http`, GORM, `interfaces` or `infrastructure`.
+- A context's domain package never imports another context's domain package. Refer to another aggregate by its ID.
+
+## Domain
+
+- Words come from [glossary.md](glossary.md).
+- State changes go through aggregate methods, which keep the invariants. No setters that skip them.
+- A value with rules (Subject, redirect URI, token hash) is a value object with a constructor that validates it.
+- One repository per aggregate, split into a reader and a writer interface: `AccountReader`, `AccountWriter`.
+- No GORM or JSON tags.
+- Errors are sentinels in the context's domain package: `ErrAccountNotFound`. A repository returns the sentinel, never `nil, nil`.
+
+## Application
+
+- One use case per file: a struct, `New<UseCase>(dependencies)` and `Execute(ctx, input)`.
+- Dependencies are domain interfaces, passed to the constructor.
+- A use case may coordinate several contexts. An aggregate may not.
+- A change that touches more than one row or aggregate runs in a unit of work: `Begin`, `defer Rollback`, `Commit`. The transaction's repositories come from the unit of work.
+
+## Interfaces (HTTP)
+
+- `net/http` only, with `http.ServeMux` method patterns. Middleware is `func(http.Handler) http.Handler`.
+- A handler decodes, validates (`go-playground/validator`), calls one use case, and maps errors with `errors.Is`.
+- Our own JSON endpoints answer with the envelope `{"meta": {"code", "message"}, "data", "errors"}`. OpenID Connect endpoints answer exactly as the specification says, without the envelope.
+- Never return an internal error's text to the caller; log it and answer with a generic message.
+- Every route is a row in the router's route table, in its test and in [07-api.md](07-api.md).
+
+## Persistence (GORM)
+
+- Models live in `infrastructure` and are mapped to and from aggregates there.
+- Always `db.WithContext(ctx)`.
+- Updates name their columns (`Select(...)` or a map): `Updates(struct)` skips zero values.
+- A read that leads to a write (code exchange, token rotation) happens inside the unit of work with `clause.Locking{Strength: "UPDATE"}`.
+- Schema changes are SQL migrations (`golang-migrate`). No `AutoMigrate`.
+
+## Security
+
+- Store only hashes of session IDs, Authorization Codes, refresh tokens and Client secrets.
+- Random values come from `crypto/rand`.
+- Never log tokens, codes, secrets or cookies.
+- The request context key is a private type, never a string.
+
+## Configuration and logging
+
+- `viper` reads the environment, in `internal/config` only (added with the first setting). Others receive values through constructors. No package-level globals.
+- `zap`, passed as a dependency.
+
+## Tests
+
+- Standard `testing`, table-driven, next to the code as `_test.go`.
+- Domain and application tests use small hand-written fakes.
+- Repository tests run against PostgreSQL with `testcontainers-go`, and skip under `go test -short`.
+- A stub returns `errors.New("not implemented: <TASK>")`. It never panics: a panic hides every other test in the package.
+
+## Comments
+
+Normal Go practice: doc comments where a name is not enough, and comments that say why. Never comments that repeat the code.
