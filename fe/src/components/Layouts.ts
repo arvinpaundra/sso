@@ -7,7 +7,6 @@ export const Logo = <M>(h: Html.H<M>, brand: Brand) =>
   h.img.attrs({
     src: brand.logoUrl,
     alt: brand.name,
-    width: "75",
     height: "32"
   })
 

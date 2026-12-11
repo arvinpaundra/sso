@@ -152,8 +152,11 @@ body {
   justify-self: start;
 }
 
-.auth-logo img {
+.auth-logo img,
+.art-top img {
   display: block;
+  width: auto;
+  max-width: 160px;
 }
 
 .solo .auth-logo {
