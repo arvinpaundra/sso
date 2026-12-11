@@ -56,6 +56,7 @@ Bounded contexts: `identity`, `session`, `client`, `grant`. A folder is created 
 - Updates name their columns (`Select(...)` or a map): `Updates(struct)` skips zero values.
 - A read that leads to a write (code exchange, token rotation) happens inside the unit of work with `clause.Locking{Strength: "UPDATE"}`.
 - Schema changes are SQL migrations (`golang-migrate`). No `AutoMigrate`.
+- Nothing is hard-deleted and no foreign key cascades (ADR 21). Reads of `accounts`, `identities` and `clients` filter `deleted_at IS NULL`; unique indexes are partial on live rows.
 
 ## Security
 
