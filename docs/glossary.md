@@ -7,7 +7,7 @@ Code, database tables, docs and issues use these words. A new domain term is add
 | **Account** | One person's identity on the platform | user | identity |
 | **Identity** | A provider login (Google) linked to an Account | social account | identity |
 | **Subject** | The public, stable `acc_…` ID that Clients see | user ID | identity |
-| **SSO Session** | Being signed in at `auth.<domain>` | login, token | session |
+| **SSO Session** | Being signed in at `sso.<domain>` | login, token | session |
 | **Client** | A registered app | app, platform | client |
 | **Connection** | The record that an Account has used a Client | connected app | client |
 | **Client Session** | A Client's own session; the SSO does not store it | session | outside the SSO |
