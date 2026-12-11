@@ -1,0 +1,464 @@
+/* Theme tokens and blocks from the base design (docs/design/base.html). No web fonts: the CSP allows only 'self'. */
+:root {
+  --bg: #f5f5f5;
+  --surface: #ffffff;
+  --sunken: #fafaf9;
+  --ink: #1c1917;
+  --ink-2: #44403c;
+  --muted: #78716c;
+  --faint: #a8a29e;
+  --line: #e7e5e4;
+  --line-strong: #d6d3d1;
+  --dark: #1c1917;
+  --dark-muted: #a8a29e;
+  --lime: #c1ff72;
+  --navy: #002f43;
+  --navy-tint: #e6eef1;
+  --primary-hover: #0a3d54;
+  --bad: #dc2626;
+  --bad-bg: #fef2f2;
+  --bad-line: #fecaca;
+  --f-display: Montserrat, system-ui, sans-serif;
+  --f-body: Inter, system-ui, sans-serif;
+  --f-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --r-sm: 5px;
+  --r: 8px;
+  --r-btn: 6px;
+  --h1: 20px;
+  --h1-lh: 28px;
+  --body: 14px;
+  --small: 13px;
+  --tiny: 12px;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+}
+
+.pg {
+  background: var(--bg);
+  color: var(--ink);
+  font: var(--body)/1.55 var(--f-body);
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+}
+
+.pg *,
+.pg *::before,
+.pg *::after {
+  box-sizing: border-box;
+}
+
+.pg :is(h1, h2, p) {
+  margin: 0;
+}
+
+.pg a {
+  color: inherit;
+}
+
+.pg :is(button, input) {
+  font: inherit;
+  color: inherit;
+}
+
+.pg :focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 2px;
+}
+
+.auth {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 100vh;
+}
+
+.auth-art {
+  background: var(--dark);
+  color: #fff;
+  padding: 40px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+  position: relative;
+  overflow: hidden;
+}
+
+.auth-art::after {
+  content: "";
+  position: absolute;
+  left: 30%;
+  top: 40%;
+  width: 320px;
+  height: 320px;
+  border-radius: 50%;
+  background: var(--lime);
+  opacity: 0.1;
+  filter: blur(80px);
+}
+
+.auth-art > * {
+  position: relative;
+  z-index: 1;
+}
+
+.art-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font: 600 18px/1 var(--f-display);
+}
+
+.art-copy {
+  display: grid;
+  gap: 16px;
+}
+
+.art-copy h2 {
+  font: 500 36px/1.1 var(--f-display);
+  letter-spacing: -0.02em;
+  max-width: 360px;
+}
+
+.art-copy .lede {
+  color: var(--dark-muted);
+  max-width: 340px;
+}
+
+.auth-art .fine {
+  font-size: var(--tiny);
+  color: var(--muted);
+}
+
+.auth-form {
+  display: grid;
+  place-items: center;
+  padding: 32px 16px;
+  min-height: 100vh;
+}
+
+.auth-card {
+  width: min(380px, 100%);
+  display: grid;
+  gap: 24px;
+}
+
+.auth-logo {
+  display: none;
+}
+
+.solo .auth-logo {
+  display: block;
+}
+
+.head {
+  display: grid;
+  gap: 6px;
+}
+
+.eyebrow {
+  font-size: var(--tiny);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--lime);
+}
+
+.h1 {
+  font: 600 var(--h1)/var(--h1-lh) var(--f-display);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.sub {
+  color: var(--muted);
+  font-size: var(--small);
+}
+
+.sub b {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.gbtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 46px;
+  width: 100%;
+  border-radius: var(--r-btn);
+  border: 1px solid var(--line-strong);
+  background: #fff;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.gbtn:hover {
+  background: var(--sunken);
+}
+
+.gbtn[disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: var(--tiny);
+  color: var(--faint);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.or::before,
+.or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.form {
+  display: grid;
+  gap: 16px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.field label {
+  font-size: var(--small);
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.field .lbl {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.field .lbl a {
+  font-size: var(--small);
+  font-weight: 500;
+  color: var(--navy);
+  text-decoration: none;
+}
+
+.field .err {
+  font-size: var(--tiny);
+  color: var(--bad);
+}
+
+.input,
+.field input {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line-strong);
+  background: #fff;
+  font-size: 14px;
+  color: var(--ink);
+  outline: none;
+}
+
+.field input:focus {
+  border-color: var(--navy);
+  box-shadow: 0 0 0 3px rgba(0, 47, 67, 0.12);
+}
+
+.field input[aria-invalid="true"] {
+  border-color: var(--bad);
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1);
+}
+
+.field input[disabled] {
+  background: var(--sunken);
+  color: var(--muted);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 46px;
+  width: 100%;
+  padding: 0 16px;
+  border-radius: var(--r-btn);
+  border: 1px solid transparent;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.btn-primary {
+  background: var(--navy);
+  color: #fff;
+}
+
+.btn-primary:hover {
+  background: var(--primary-hover);
+}
+
+.btn-secondary {
+  background: #fff;
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+
+.btn-secondary:hover {
+  border-color: var(--faint);
+  background: var(--sunken);
+}
+
+.btn[disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-busy::before,
+.spin::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.alert {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: var(--r-sm);
+  font-size: var(--small);
+}
+
+.alert-bad {
+  background: var(--bad-bg);
+  color: #991b1b;
+  border: 1px solid var(--bad-line);
+}
+
+.alert-info {
+  background: var(--navy-tint);
+  color: var(--navy);
+}
+
+.alert a {
+  font-weight: 600;
+}
+
+.alt {
+  font-size: var(--small);
+  color: var(--muted);
+  text-align: center;
+}
+
+.alt a {
+  color: var(--navy);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* A text-styled button that works like a link. */
+button.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: max-content;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: var(--small);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+button.back:hover {
+  color: var(--ink);
+}
+
+.acct {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+
+.avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--navy);
+  color: var(--lime);
+  display: grid;
+  place-items: center;
+  font-weight: 600;
+  font-size: 14px;
+  flex: none;
+  object-fit: cover;
+}
+
+.acct .name {
+  font-weight: 600;
+}
+
+.acct .email {
+  color: var(--muted);
+  font-size: var(--small);
+}
+
+.ref {
+  font-size: var(--tiny);
+  color: var(--muted);
+}
+
+.ref code {
+  font-family: var(--f-mono);
+}
+
+/* Phone: the art panel goes; the logo moves into the form */
+@media (max-width: 760px) {
+  .auth {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-art {
+    display: none;
+  }
+
+  .auth-logo {
+    display: block;
+  }
+
+  .auth-form {
+    place-items: start center;
+    padding-top: 40px;
+  }
+}

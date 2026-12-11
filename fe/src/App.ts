@@ -1,20 +1,70 @@
 import { Router, UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { Effect, Schema } from "effect"
+import { HomePage } from "./pages/HomePage.ts"
+import { ErrorPage } from "./pages/error/ErrorPage.ts"
+import { GooglePage } from "./pages/google/GooglePage.ts"
+import { InvalidLinkPage } from "./pages/invalid-link/InvalidLinkPage.ts"
+import { LoginPage } from "./pages/login/LoginPage.ts"
 import { AppRoute } from "./routes.ts"
 
 const AppProps = Schema.Struct({ route: AppRoute })
 
 export const appProps = Effect.map(Router.currentRoute(AppRoute), (route) => ({ route }))
 
+export const AppMessage = UiSchema.TaggedEnum({
+  ChangedRoute: { route: AppRoute }
+})
+
 /** The sign-in screens: one page per route in `routes.ts`. */
 export const App = Html.component({
   name: "App",
   props: AppProps,
-  model: Schema.Struct({}),
-  message: UiSchema.TaggedEnum({ NotImplemented: {} })
+  model: Schema.Struct({ route: AppRoute }),
+  message: AppMessage
 }).make({
-  init: () => ({}),
-  update: { NotImplemented: ($) => $.model },
-  view: (h) => h.p.children("not implemented: FR1-T6")
+  init: ($) => ({ route: $.props.route }),
+  update: {
+    ChangedRoute: (_, { route }) => ({ route })
+  },
+  subscriptions: ({ model }) => [
+    Router.subscription(AppRoute, model.route, (route) => AppMessage.ChangedRoute({ route }))
+  ],
+  view: (h, { route }) =>
+    h.div.children(
+      AppRoute.match(route, {
+        Home: () => HomePage(h, { key: "home" }),
+        Login: (route) =>
+          LoginPage(h, {
+            key: "login",
+            props: {
+              authRequestId: route.search.auth_request_id,
+              clientId: route.search.client_id,
+              email: route.search.email
+            }
+          }),
+        Google: (route) =>
+          GooglePage(h, {
+            key: "google",
+            props: {
+              authRequestId: route.search.auth_request_id,
+              clientId: route.search.client_id
+            }
+          }),
+        InvalidLink: (route) =>
+          InvalidLinkPage(h, {
+            key: "invalid-link",
+            props: { reference: route.search.reference }
+          }),
+        Error: (route) =>
+          ErrorPage(h, {
+            key: "error",
+            props: {
+              reference: route.search.reference,
+              clientId: route.search.client_id
+            }
+          }),
+        NotFound: () => InvalidLinkPage(h, { key: "not-found", props: { reference: "" } })
+      })
+    )
 })
