@@ -21,8 +21,11 @@ export const Email = Schema.String.check(
   Schema.isPattern(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)
 )
 
-/** Capped so a huge body can't make argon2id expensive. */
-export const Password = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(1024))
+/** bcrypt reads only the first 72 bytes, so a longer password is refused instead of silently cut. */
+export const Password = Schema.String.check(
+  Schema.isMinLength(1),
+  Schema.makeFilter((password: string) => new TextEncoder().encode(password).length <= 72 || "at most 72 bytes")
+)
 
 /** Without `authRequestId` the Person opened `sso.<domain>` directly. */
 export const SignInRequest = Schema.Struct({
