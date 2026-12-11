@@ -1,0 +1,14 @@
+{
+  "name": "@sso/contract",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": {
+    "effect": "4.1.6"
+  },
+  "scripts": {
+    "openapi": "bun scripts/openapi.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  }
+}

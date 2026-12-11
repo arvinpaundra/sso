@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "include": [
+    "/api/*",
+    "/authorize",
+    "/authorize/callback",
+    "/oauth/token",
+    "/userinfo",
+    "/keys",
+    "/.well-known/openid-configuration",
+    "/login/google",
+    "/callback/google"
+  ],
+  "exclude": []
+}

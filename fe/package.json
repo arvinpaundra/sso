@@ -1,0 +1,25 @@
+{
+  "name": "@sso/fe",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#api/*": "./src/api/*.ts"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
+    "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
+    "@sso/contract": "workspace:*",
+    "effect": "4.1.6"
+  },
+  "devDependencies": {
+    "@effect/vitest": "4.1.6",
+    "vite": "8.3.8",
+    "vitest": "5.1.1"
+  }
+}

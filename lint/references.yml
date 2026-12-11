@@ -1,0 +1,19 @@
+# Code comments say why in their own words. Docs cite code, never the other way round:
+# no decision records, requirement or task codes, open questions, or paths into docs/.
+id: no-doc-references-go
+language: Go
+files: ["be/**/*.go"]
+severity: error
+message: "Don't cite ADRs, FRs, tasks or docs/ in a comment. Say the reason itself."
+rule:
+  kind: comment
+  regex: "\\bADRs?\\b|\\bFR-?\\d|\\bQ\\d+\\b|docs/"
+---
+id: no-doc-references-ts
+language: TypeScript
+files: ["contract/**/*.ts", "fe/**/*.ts"]
+severity: error
+message: "Don't cite ADRs, FRs, tasks or docs/ in a comment. Say the reason itself."
+rule:
+  kind: comment
+  regex: "\\bADRs?\\b|\\bFR-?\\d|\\bQ\\d+\\b|docs/"

@@ -41,6 +41,7 @@ Bounded contexts: `identity`, `session`, `client`, `grant`. A folder is created 
 - One use case per file: a struct, `New<UseCase>(dependencies)` and `Execute(ctx, input)`.
 - Dependencies are domain interfaces, passed to the constructor.
 - A use case may coordinate several contexts. An aggregate may not.
+- A use case that depends on the time takes a `clock.Clock` (`domain/clock`), never `time.Now()`, and reads it once per call. Production passes `infrastructure/clock.System`; tests pass a fake they move forward.
 - A change that touches more than one row or aggregate runs in a unit of work: `Begin`, `defer Rollback`, `Commit`. The transaction's repositories come from the unit of work.
 
 ## Interfaces (HTTP)
@@ -82,7 +83,7 @@ Bounded contexts: `identity`, `session`, `client`, `grant`. A folder is created 
 
 ## Comments
 
-Normal Go practice: doc comments where a name is not enough, and comments that say why. Never comments that repeat the code.
+Normal Go practice: doc comments where a name is not enough, and comments that say why. Never comments that repeat the code. Never cite an ADR, an FR, a task or a path in `docs/`, in Go, TypeScript or SQL: write the reason itself, since docs cite code and not the other way round. The ast-grep rules in `lint/references.yml` refuse it in Go and TypeScript.
 
 ## Contract and app (TypeScript)
 

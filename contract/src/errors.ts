@@ -1,0 +1,37 @@
+import { Schema } from "effect"
+
+/**
+ * HTTP-facing errors: `{ _tag, message }`, each with its HTTP status.
+ * A body that fails Schema decoding gets Effect's built-in empty 400;
+ * the app validates with these same Schemas before sending, so a 400 is a bug.
+ */
+const fields = { message: Schema.String }
+
+/** Wrong email or password, an email with no Account, or an Account with no password: one answer for all, so it reveals nothing. */
+export class InvalidCredentials extends Schema.TaggedError<InvalidCredentials>()(
+  "InvalidCredentials", fields, { httpApiStatus: 401 }
+) {}
+
+/** 5 wrong passwords for the email within 15 minutes. */
+export class TooManyAttempts extends Schema.TaggedError<TooManyAttempts>()(
+  "TooManyAttempts", fields, { httpApiStatus: 429 }
+) {}
+
+/** The right password for an Account whose email isn't confirmed. */
+export class EmailNotConfirmed extends Schema.TaggedError<EmailNotConfirmed>()(
+  "EmailNotConfirmed", { message: Schema.String, email: Schema.String }, { httpApiStatus: 403 }
+) {}
+
+/** The Auth Request expired or was already used: the Person starts again from the app. */
+export class AuthRequestExpired extends Schema.TaggedError<AuthRequestExpired>()(
+  "AuthRequestExpired", fields, { httpApiStatus: 410 }
+) {}
+
+export class NotSignedIn extends Schema.TaggedError<NotSignedIn>()("NotSignedIn", fields, { httpApiStatus: 401 }) {}
+
+export class NotFound extends Schema.TaggedError<NotFound>()("NotFound", fields, { httpApiStatus: 404 }) {}
+
+/** Anything else; `reference` is the Reference code the page shows and the logs carry. */
+export class Unexpected extends Schema.TaggedError<Unexpected>()(
+  "Unexpected", { message: Schema.String, reference: Schema.String }, { httpApiStatus: 500 }
+) {}
