@@ -3,21 +3,101 @@ package database
 
 import (
 	"errors"
+	"fmt"
+	neturl "net/url"
 
+	"github.com/arvinpaundra/sso/migrations"
+	"github.com/golang-migrate/migrate/v4"
+	_ "github.com/golang-migrate/migrate/v4/database/pgx/v5"
+	"github.com/golang-migrate/migrate/v4/source/iofs"
+	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 )
 
 // Open connects to the database at url and checks the connection.
 func Open(url string) (*gorm.DB, error) {
-	return nil, errors.New("not implemented: FR1-T0")
+	db, err := gorm.Open(postgres.Open(url), &gorm.Config{})
+	if err != nil {
+		return nil, fmt.Errorf("open database: %w", err)
+	}
+
+	sqlDB, err := db.DB()
+	if err != nil {
+		return nil, fmt.Errorf("open database: %w", err)
+	}
+
+	if err := sqlDB.Ping(); err != nil {
+		_ = sqlDB.Close()
+
+		return nil, fmt.Errorf("ping database: %w", err)
+	}
+
+	return db, nil
 }
 
 // MigrateUp applies every migration in migrations.FS not applied yet. Nothing to apply is not an error.
 func MigrateUp(url string) error {
-	return errors.New("not implemented: FR1-T0")
+	m, err := newMigrate(url)
+	if err != nil {
+		return err
+	}
+	defer closeMigrate(m)
+
+	if err := m.Up(); err != nil && !errors.Is(err, migrate.ErrNoChange) {
+		return fmt.Errorf("migrate up: %w", err)
+	}
+
+	return nil
 }
 
 // MigrateDown reverts every applied migration.
 func MigrateDown(url string) error {
-	return errors.New("not implemented: FR1-T0")
+	m, err := newMigrate(url)
+	if err != nil {
+		return err
+	}
+	defer closeMigrate(m)
+
+	if err := m.Down(); err != nil && !errors.Is(err, migrate.ErrNoChange) {
+		return fmt.Errorf("migrate down: %w", err)
+	}
+
+	return nil
+}
+
+// newMigrate reads the embedded migrations and connects them to the database at url.
+func newMigrate(url string) (*migrate.Migrate, error) {
+	source, err := iofs.New(migrations.FS, ".")
+	if err != nil {
+		return nil, fmt.Errorf("read migrations: %w", err)
+	}
+
+	pgxURL, err := toPGXURL(url)
+	if err != nil {
+		return nil, err
+	}
+
+	m, err := migrate.NewWithSourceInstance("iofs", source, pgxURL)
+	if err != nil {
+		return nil, fmt.Errorf("start migrations: %w", err)
+	}
+
+	return m, nil
+}
+
+// toPGXURL rewrites a postgres:// URL to the pgx5:// scheme that golang-migrate's pgx/v5 driver registers.
+// The parse error is not wrapped: it would echo the URL, password included.
+func toPGXURL(url string) (string, error) {
+	u, err := neturl.Parse(url)
+	if err != nil {
+		return "", errors.New("parse database URL: not a valid URL")
+	}
+
+	u.Scheme = "pgx5"
+
+	return u.String(), nil
+}
+
+func closeMigrate(m *migrate.Migrate) {
+	_, _ = m.Close()
 }
