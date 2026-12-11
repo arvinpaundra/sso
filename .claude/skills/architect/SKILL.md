@@ -14,8 +14,8 @@ You are the decision thread for sso, in the architect role: the product role (`/
 ## 1. Understand and split (stop for the owner's approval)
 
 - Start from `FR-<id>` in `docs/01-functional-requirements.md`, approved. Missing or ambiguous → stop and ask the owner to run `/feature FR-<id>` first; never write or rewrite requirements yourself.
-- A user-visible FR has a **UI** line naming its design, `docs/design/fr-<id>.html`. That design is the spec for layout, states and copy: build exactly what it shows. A missing design, a missing screen or state, or copy it leaves open → stop and ask the owner to run `/feature FR-<id>`; never invent UI or edit `docs/design/` yourself.
-- Read only the docs the feature needs (its FRs in `docs/01-functional-requirements.md`, the relevant sections of `docs/07-api.md`, the data model doc once it exists, and the topic doc), plus `docs/glossary.md`, `docs/conventions.md` and, for a UI FR, its design.
+- For a user-visible FR, the FR's **Screens** are the spec for states and copy, and the base design (`docs/design/base.html`) is the spec for layout and blocks: build exactly what they say. A missing screen or state, or copy the FR leaves open → stop and ask the owner to run `/feature FR-<id>`; never invent UI or edit `docs/design/` yourself.
+- Read only the docs the feature needs (its FRs in `docs/01-functional-requirements.md`, the relevant sections of `docs/07-api.md`, the data model doc once it exists, and the topic doc), plus `docs/glossary.md`, `docs/conventions.md` and, for a UI FR, the base design.
 - Split into **cohesive tasks: one per bounded context**, with disjoint `allow` lists. A task's tests must never need another task's code: seed data with SQL in tests instead of calling another task's endpoints.
 - Present the split (tasks, files each owns, what each locked test pins down) with a table mapping every acceptance criterion of the FR to its locked test(s), and wait for the owner's go. A criterion with no test is a gap in the split. Any decision the docs don't settle goes to the owner first, then into `docs/13-decisions.md`.
 
@@ -49,7 +49,7 @@ locked:
 ```
 
 WHY / SPEC: one line each
-CONTEXT PACK: the exact files to read (the reference to copy, the stubs to fill, and for a UI task the FR's design `docs/design/fr-<id>.html` with the screens it covers), and the 10-20 spec lines that matter, pasted
+CONTEXT PACK: the exact files to read (the reference to copy, the stubs to fill, and for a UI task `docs/design/base.html` plus the FR's **Screens** bullets it covers, word for word), and the 10-20 spec lines that matter, pasted
 DO: the nodes to implement, one per bullet
 DON'T: outside `allow`; docs/, locked tests
 VERIFY: bun scripts/verify.ts --issue <this issue> --hash HASH
@@ -87,7 +87,7 @@ It decides every PR by rule and prints them grouped:
 
 There is no review agent: lint and the locked tests pin the behaviour, and the owner reviews what `next.ts` sends them. For the owner's own review comments, write a `heals.json` by hand (finding: "Address every comment: `gh pr view P --comments`") and dispatch it.
 
-- UI tasks: on the PR's branch, capture the pages the issue names and compare each with the FR's design (`docs/design/fr-<id>.html`, or the base design for an existing page), send every mismatch as a heal, then give the owner the screenshots.
+- UI tasks: on the PR's branch, capture the pages the issue names and compare each with the FR's **Screens** and the base design, send every mismatch as a heal, then give the owner the screenshots.
 - Report to the owner: one line per task (PR, group), the disputes, and what waits for them.
 
 ## 7. After the feature

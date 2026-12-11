@@ -6,3 +6,4 @@
 *.out
 bin/
 .claude/worktrees/
+docs/design/fr-*.html
