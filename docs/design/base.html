@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Base Design</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@500;600;700&display=swap">
+<style>
+/* ---- Theme tokens (from Voca's console.css): every design page copies this block unchanged ---- */
+:root {
+  --bg: #f5f5f5;
+  --surface: #ffffff;
+  --sunken: #fafaf9;
+  --ink: #1c1917;
+  --ink-2: #44403c;
+  --muted: #78716c;
+  --faint: #a8a29e;
+  --line: #e7e5e4;
+  --line-strong: #d6d3d1;
+  --dark: #1c1917;
+  --dark-muted: #a8a29e;
+  --lime: #c1ff72;
+  --navy: #002f43;
+  --navy-tint: #e6eef1;
+  --primary-hover: #0a3d54;
+  --bad: #dc2626;
+  --bad-bg: #fef2f2;
+  --bad-line: #fecaca;
+  --f-display: "Montserrat", system-ui, sans-serif;
+  --f-body: "Inter", system-ui, sans-serif;
+  --f-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --r-sm: 5px;
+  --r: 8px;
+  --r-btn: 6px;
+  --h1: 20px;
+  --h1-lh: 28px;
+  --body: 14px;
+  --small: 13px;
+  --tiny: 12px;
+}
+/* ---- Blocks: the pages the service renders use only these ---- */
+.pg { background: var(--bg); color: var(--ink); font: var(--body)/1.55 var(--f-body); -webkit-font-smoothing: antialiased; }
+:where(.pg) *, :where(.pg) *::before, :where(.pg) *::after { box-sizing: border-box; }
+:where(.pg) :is(h1, h2, p) { margin: 0; }
+:where(.pg) a { color: inherit; }
+:where(.pg) :is(button, input) { font: inherit; color: inherit; }
+.pg :focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+.i { width: 16px; height: 16px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.auth { display: grid; grid-template-columns: 1fr 1fr; min-height: 100%; }
+.auth-art { background: var(--dark); color: #fff; padding: 40px; display: flex; flex-direction: column; justify-content: space-between; gap: 32px; position: relative; overflow: hidden; }
+.auth-art::after { content: ""; position: absolute; left: 30%; top: 40%; width: 320px; height: 320px; border-radius: 50%; background: var(--lime); opacity: .1; filter: blur(80px); }
+.auth-art > * { position: relative; z-index: 1; }
+.auth-art h2 { font: 500 36px/1.1 var(--f-display); letter-spacing: -.02em; max-width: 360px; }
+.auth-art .lede { color: var(--dark-muted); max-width: 340px; }
+.auth-art .fine { font-size: var(--tiny); color: var(--muted); }
+.auth-form { display: grid; place-items: center; padding: 32px 16px; min-height: 100%; }
+.auth-card { width: min(380px, 100%); display: grid; gap: 24px; }
+.auth-logo { display: none; }
+.solo .auth-logo { display: block; }
+.head { display: grid; gap: 6px; }
+.eyebrow { font-size: var(--tiny); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--lime); }
+.h1 { font: 600 var(--h1)/var(--h1-lh) var(--f-display); letter-spacing: -.02em; overflow-wrap: anywhere; }
+.sub { color: var(--muted); font-size: var(--small); }
+.sub b { color: var(--ink-2); font-weight: 600; }
+.gbtn { display: flex; align-items: center; justify-content: center; gap: 12px; height: 46px; width: 100%; border-radius: var(--r-btn); border: 1px solid var(--line-strong); background: #fff; font-weight: 600; font-size: 14px; cursor: pointer; }
+.gbtn:hover { background: var(--sunken); }
+.gbtn[disabled] { opacity: .45; cursor: not-allowed; }
+.or { display: flex; align-items: center; gap: 12px; font-size: var(--tiny); color: var(--faint); text-transform: uppercase; letter-spacing: .08em; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.form { display: grid; gap: 16px; }
+.field { display: grid; gap: 6px; min-width: 0; }
+.field .lbl { display: flex; justify-content: space-between; align-items: baseline; font-size: var(--small); font-weight: 500; color: var(--ink-2); }
+.field .lbl a { font-weight: 500; color: var(--navy); text-decoration: none; }
+.field .hint { font-size: var(--tiny); color: var(--muted); }
+.field .err { font-size: var(--tiny); color: var(--bad); display: flex; gap: 6px; align-items: center; }
+.input { width: 100%; height: 40px; padding: 0 12px; border-radius: var(--r-sm); border: 1px solid var(--line-strong); background: #fff; font-size: 14px; color: var(--ink); outline: none; }
+.input:focus { border-color: var(--navy); box-shadow: 0 0 0 3px rgba(0,47,67,.12); }
+.input.is-bad { border-color: var(--bad); box-shadow: 0 0 0 3px rgba(220,38,38,.1); }
+.input[disabled] { background: var(--sunken); color: var(--muted); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 46px; width: 100%; padding: 0 16px; border-radius: var(--r-btn); border: 1px solid transparent; font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none; white-space: nowrap; }
+.btn-primary { background: var(--navy); color: #fff; }
+.btn-primary:hover { background: var(--primary-hover); }
+.btn-secondary { background: #fff; color: var(--ink); border-color: var(--line-strong); }
+.btn-secondary:hover { border-color: var(--faint); background: var(--sunken); }
+.btn[disabled] { opacity: .45; cursor: not-allowed; }
+.btn-busy::before { content: ""; width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.stack { display: grid; gap: 12px; }
+.alert { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: var(--r-sm); font-size: var(--small); }
+.alert .i { margin-top: 2px; }
+.alert-bad { background: var(--bad-bg); color: #991b1b; border: 1px solid var(--bad-line); }
+.alert-info { background: var(--navy-tint); color: var(--navy); }
+.alert a { font-weight: 600; }
+.alt { font-size: var(--small); color: var(--muted); text-align: center; }
+.alt a { color: var(--navy); font-weight: 600; text-decoration: none; }
+.back { display: inline-flex; align-items: center; gap: 6px; font-size: var(--small); color: var(--muted); text-decoration: none; width: max-content; }
+.back:hover { color: var(--ink); }
+.acct { display: flex; align-items: center; gap: 12px; padding: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
+.avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--navy); color: var(--lime); display: grid; place-items: center; font-weight: 600; font-size: 14px; flex: none; }
+.acct .name { font-weight: 600; }
+.acct .email { color: var(--muted); font-size: var(--small); }
+.ref { font-size: var(--tiny); color: var(--muted); }
+.ref code { font-family: var(--f-mono); }
+/* Phone: the art panel goes; the logo moves into the form */
+@media (max-width: 760px) {
+  .auth { grid-template-columns: 1fr; }
+  .auth-art { display: none; }
+  .auth-logo { display: block; }
+  .auth-form { place-items: start center; padding-top: 40px; }
+}
+</style>
+<style>
+html, body { margin: 0; background: #ecebea; color: var(--ink); font: 14px/1.55 var(--f-body); }
+.sheet { max-width: 1120px; margin: 0 auto; padding: 32px 16px 64px; }
+.sheet > h1 { font: 600 24px/1.3 var(--f-display); letter-spacing: -.02em; margin: 0 0 6px; }
+.sheet > .lede { color: var(--muted); margin: 0 0 6px; max-width: 760px; }
+.spec { margin-top: 48px; }
+.spec h2 { font: 600 17px/1.3 var(--f-display); margin: 0 0 4px; }
+.spec .when { color: var(--muted); margin: 0 0 16px; max-width: 900px; }
+.frames { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+.device { flex: none; }
+.device .label { font: 12px/1 var(--f-mono); color: var(--muted); margin-bottom: 8px; }
+.device .viewport { border: 1px solid var(--line-strong); border-radius: 10px; overflow: hidden; background: var(--bg); }
+.desktop .viewport { width: 640px; height: 400px; }
+.desktop .frame { width: 1280px; height: 800px; zoom: .5; }
+.phone .viewport { width: 293px; height: 633px; }
+.phone .frame { width: 390px; height: 844px; zoom: .75; }
+.frame { container-type: inline-size; overflow: hidden; }
+.frame > .pg { height: 100%; }
+.frame .auth-form { height: 100%; }
+/* The shipped pages use the @media rule above; the frames need its container version */
+@container (max-width: 760px) {
+  .auth { grid-template-columns: 1fr; }
+  .auth-art { display: none; }
+  .auth-logo { display: block; }
+  .auth-form { place-items: start center; padding-top: 40px; }
+}
+.mail { max-width: 600px; background: #fff; border: 1px solid var(--line-strong); border-radius: 10px; overflow: hidden; }
+.mail .meta { padding: 12px 16px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--muted); display: grid; gap: 2px; }
+.mail .meta b { color: var(--ink); font-weight: 600; }
+.mail .body { padding: 28px 32px; display: grid; gap: 16px; }
+.mail .body .btn { width: auto; justify-self: start; height: 40px; }
+.mail .body p { margin: 0; }
+.mail .fine { font-size: 12px; color: var(--muted); }
+.note { margin: 14px 0 0; padding: 10px 14px; border-left: 3px solid var(--navy); background: #fff; font-size: 13.5px; max-width: 940px; }
+.note p { margin: 0; }
+.note p + p { margin-top: 6px; }
+@media (max-width: 700px) { .desktop .viewport { width: 100%; } }
+</style>
+</head>
+<body>
+<div class="sheet">
+<h1>Base design</h1>
+<p class="lede">The theme and blocks every sso page is built from. It follows Voca’s sign-in page: Inter for text, Montserrat for headings, the navy primary button and the dark art panel with its lime glow.</p><p class="lede">Pages are server-rendered HTML with no JavaScript. The design sheet itself is not shipped.</p>
+<section class="spec" id="split"><h2>Layout: split</h2><p class="when">Pages where the person starts something: sign in, create an account, reset a password. The dark art panel on the left, the form on the right. Continue with Google comes after the form, below “or”. On a phone the panel is hidden and the logo sits above the form.</p><div class="frames"><div class="device desktop"><div class="label">Desktop · 1280 px</div><div class="viewport"><div class="frame"><div class="pg auth"><div class="auth-art"><svg role="img" aria-label="Voca Account" viewBox="0 0 300 64" width="150" height="32" style="display:block"><rect x="10" y="9" width="36" height="46" rx="8" fill="#fff" transform="rotate(-12 28 32)"/><rect x="20" y="10" width="36" height="46" rx="8" fill="#c1ff72" stroke="#1c1917" stroke-width="2" transform="rotate(6 38 33)"/><path d="M30 27 L38 43 L46 27" fill="none" stroke="#002f43" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" transform="rotate(6 38 33)"/><text x="74" y="43" font-family="Montserrat, sans-serif" font-weight="700" font-size="32" letter-spacing="-1.3" fill="#fff">voca</text><text x="154" y="43" font-family="Montserrat, sans-serif" font-weight="500" font-size="32" letter-spacing="-1.3" fill="#a8a29e">account</text></svg><div style="display:grid;gap:16px"><span class="eyebrow">Single sign-on</span><h2>One account for every app.</h2><p class="lede">Sign in once, and every Voca app knows it’s you.</p></div><span class="fine">Apps never see your password.</span></div><div class="auth-form"><div class="auth-card"><div class="auth-logo"><svg role="img" aria-label="Voca Account" viewBox="0 0 300 64" width="150" height="32" style="display:block"><rect x="10" y="9" width="36" height="46" rx="8" fill="#002f43" transform="rotate(-12 28 32)"/><rect x="20" y="10" width="36" height="46" rx="8" fill="#c1ff72" stroke="#fff" stroke-width="2" transform="rotate(6 38 33)"/><path d="M30 27 L38 43 L46 27" fill="none" stroke="#002f43" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" transform="rotate(6 38 33)"/><text x="74" y="43" font-family="Montserrat, sans-serif" font-weight="700" font-size="32" letter-spacing="-1.3" fill="#1c1917">voca</text><text x="154" y="43" font-family="Montserrat, sans-serif" font-weight="500" font-size="32" letter-spacing="-1.3" fill="#78716c">account</text></svg></div><div class="head"><h1 class="h1">Heading</h1><p class="sub">Muted sub-line with one or two sentences.</p></div><div class="form"><label class="field"><span class="lbl"><span>Email</span></span><input class="input" type="email" placeholder="you@example.com"></label><button class="btn btn-primary">Primary action</button></div><div class="or">or</div><button class="gbtn"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.290-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.84 14.09A6.6 6.6 0 0 1 5.5 12c0-.73.13-1.43.34-2.09V7.07H2.18A11 11 0 0 0 1 12c0 1.77.43 3.45 1.18 4.93z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15A11 11 0 0 0 2.18 7.07l3.66 2.84C6.71 7.31 9.14 5.38 12 5.38z"/></svg>Continue with Google</button><p class="alt">Secondary question? <a href="#">Link</a></p></div></div></div></div></div></div><div class="device phone"><div class="label">Phone · 390 px</div><div class="viewport"><div class="frame"><div class="pg auth"><div class="auth-art"><svg role="img" aria-label="Voca Account" viewBox="0 0 300 64" width="150" height="32" style="display:block"><rect x="10" y="9" width="36" height="46" rx="8" fill="#fff" transform="rotate(-12 28 32)"/><rect x="20" y="10" width="36" height="46" rx="8" fill="#c1ff72" stroke="#1c1917" stroke-width="2" transform="rotate(6 38 33)"/><path d="M30 27 L38 43 L46 27" fill="none" stroke="#002f43" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" transform="rotate(6 38 33)"/><text x="74" y="43" font-family="Montserrat, sans-serif" font-weight="700" font-size="32" letter-spacing="-1.3" fill="#fff">voca</text><text x="154" y="43" font-family="Montserrat, sans-serif" font-weight="500" font-size="32" letter-spacing="-1.3" fill="#a8a29e">account</text></svg><div style="display:grid;gap:16px"><span class="eyebrow">Single sign-on</span><h2>One account for every app.</h2><p class="lede">Sign in once, and every Voca app knows it’s you.</p></div><span class="fine">Apps never see your password.</span></div><div class="auth-form"><div class="auth-card"><div class="auth-logo"><svg role="img" aria-label="Voca Account" viewBox="0 0 300 64" width="150" height="32" style="display:block"><rect x="10" y="9" width="36" height="46" rx="8" fill="#002f43" transform="rotate(-12 28 32)"/><rect x="20" y="10" width="36" height="46" rx="8" fill="#c1ff72" stroke="#fff" stroke-width="2" transform="rotate(6 38 33)"/><path d="M30 27 L38 43 L46 27" fill="none" stroke="#002f43" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" transform="rotate(6 38 33)"/><text x="74" y="43" font-family="Montserrat, sans-serif" font-weight="700" font-size="32" letter-spacing="-1.3" fill="#1c1917">voca</text><text x="154" y="43" font-family="Montserrat, sans-serif" font-weight="500" font-size="32" letter-spacing="-1.3" fill="#78716c">account</text></svg></div><div class="head"><h1 class="h1">Heading</h1><p class="sub">Muted sub-line with one or two sentences.</p></div><div class="form"><label class="field"><span class="lbl"><span>Email</span></span><input class="input" type="email" placeholder="you@example.com"></label><button class="btn btn-primary">Primary action</button></div><div class="or">or</div><button class="gbtn"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.290-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.84 14.09A6.6 6.6 0 0 1 5.5 12c0-.73.13-1.43.34-2.09V7.07H2.18A11 11 0 0 0 1 12c0 1.77.43 3.45 1.18 4.93z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15A11 11 0 0 0 2.18 7.07l3.66 2.84C6.71 7.31 9.14 5.38 12 5.38z"/></svg>Continue with Google</button><p class="alt">Secondary question? <a href="#">Link</a></p></div></div></div></div></div></div></div></section><section class="spec" id="solo"><h2>Layout: single column</h2><p class="when">Pages that report an outcome or ask for one confirmation: errors, check your email, signed in, signed out. The logo sits above the form at every width.</p><div class="frames"><div class="device desktop"><div class="label">Desktop · 1280 px</div><div class="viewport"><div class="frame"><div class="pg solo"><div class="auth-form"><div class="auth-card"><div class="auth-logo"><svg role="img" aria-label="Voca Account" viewBox="0 0 300 64" width="150" height="32" style="display:block"><rect x="10" y="9" width="36" height="46" rx="8" fill="#002f43" transform="rotate(-12 28 32)"/><rect x="20" y="10" width="36" height="46" rx="8" fill="#c1ff72" stroke="#fff" stroke-width="2" transform="rotate(6 38 33)"/><path d="M30 27 L38 43 L46 27" fill="none" stroke="#002f43" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" transform="rotate(6 38 33)"/><text x="74" y="43" font-family="Montserrat, sans-serif" font-weight="700" font-size="32" letter-spacing="-1.3" fill="#1c1917">voca</text><text x="154" y="43" font-family="Montserrat, sans-serif" font-weight="500" font-size="32" letter-spacing="-1.3" fill="#78716c">account</text></svg></div><div class="head"><h1 class="h1">Heading</h1><p class="sub">Muted sub-line.</p></div><div role="alert" class="alert alert-bad"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><span>An error message, in one sentence.</span></div><div role="status" class="alert alert-info"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg><span>A neutral notice, in one sentence.</span></div><div class="acct"><div class="avatar">RH</div><div><div class="name">Rina Hartono</div><div class="email">rina.hartono@gmail.com</div></div></div><div class="stack"><button class="btn btn-primary">Primary</button><a class="btn btn-secondary" href="#">Secondary</a><button class="btn btn-primary btn-busy" disabled>Busy…</button></div><a class="back" href="#"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>Back link</a><p class="ref">Reference: <code>7F3K-92QD</code></p></div></div></div></div></div></div><div class="device phone"><div class="label">Phone · 390 px</div><div class="viewport"><div class="frame"><div class="pg solo"><div class="auth-form"><div class="auth-card"><div class="auth-logo"><svg role="img" aria-label="Voca Account" viewBox="0 0 300 64" width="150" height="32" style="display:block"><rect x="10" y="9" width="36" height="46" rx="8" fill="#002f43" transform="rotate(-12 28 32)"/><rect x="20" y="10" width="36" height="46" rx="8" fill="#c1ff72" stroke="#fff" stroke-width="2" transform="rotate(6 38 33)"/><path d="M30 27 L38 43 L46 27" fill="none" stroke="#002f43" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" transform="rotate(6 38 33)"/><text x="74" y="43" font-family="Montserrat, sans-serif" font-weight="700" font-size="32" letter-spacing="-1.3" fill="#1c1917">voca</text><text x="154" y="43" font-family="Montserrat, sans-serif" font-weight="500" font-size="32" letter-spacing="-1.3" fill="#78716c">account</text></svg></div><div class="head"><h1 class="h1">Heading</h1><p class="sub">Muted sub-line.</p></div><div role="alert" class="alert alert-bad"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><span>An error message, in one sentence.</span></div><div role="status" class="alert alert-info"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg><span>A neutral notice, in one sentence.</span></div><div class="acct"><div class="avatar">RH</div><div><div class="name">Rina Hartono</div><div class="email">rina.hartono@gmail.com</div></div></div><div class="stack"><button class="btn btn-primary">Primary</button><a class="btn btn-secondary" href="#">Secondary</a><button class="btn btn-primary btn-busy" disabled>Busy…</button></div><a class="back" href="#"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>Back link</a><p class="ref">Reference: <code>7F3K-92QD</code></p></div></div></div></div></div></div></div></section><section class="spec" id="email"><h2>Email</h2><p class="when">Emails the service sends: the logo, one short paragraph, one button, and a fine-print line.</p><div class="mail"><div class="meta"><span><b>From</b> Voca Account &lt;no-reply@auth.voca.app&gt;</span><span><b>To</b> rina.hartono@gmail.com</span><span><b>Subject</b> Subject line</span></div><div class="body pg" style="background:#fff"><svg role="img" aria-label="Voca Account" viewBox="0 0 300 64" width="150" height="32" style="display:block"><rect x="10" y="9" width="36" height="46" rx="8" fill="#002f43" transform="rotate(-12 28 32)"/><rect x="20" y="10" width="36" height="46" rx="8" fill="#c1ff72" stroke="#fff" stroke-width="2" transform="rotate(6 38 33)"/><path d="M30 27 L38 43 L46 27" fill="none" stroke="#002f43" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" transform="rotate(6 38 33)"/><text x="74" y="43" font-family="Montserrat, sans-serif" font-weight="700" font-size="32" letter-spacing="-1.3" fill="#1c1917">voca</text><text x="154" y="43" font-family="Montserrat, sans-serif" font-weight="500" font-size="32" letter-spacing="-1.3" fill="#78716c">account</text></svg><p>One short paragraph saying why this email was sent.</p><a class="btn btn-primary" href="#">Action</a><p class="fine">Fine print: how long the link works, and what to do if this wasn’t you.</p></div></div></section>
+</div>
+</body>
+</html>

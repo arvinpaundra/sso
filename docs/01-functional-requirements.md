@@ -4,6 +4,59 @@ Priority uses MoSCoW: **M**ust, **S**hould, **C**ould, **W**on't. Requirement ID
 
 ## Actors
 
-- TODO
+- **Person**: anyone who uses one of our apps. They have at most one Account, and sign in to it with Google or with an email and password.
+- **Client**: one of our own (first-party) apps, on a subdomain of the same domain. It sends people to `auth.<domain>` to sign in and to sign out.
+- **Operator**: the team running the platform. They register Clients; there is no screen for this yet.
 
 ---
+
+## FR-1 Sign in once, use every app (M)
+
+A Person who uses several of our apps needs one Account and one sign-in: they sign in once at `auth.<domain>`, with Google or with their email and password, and every other app then signs them in without asking again. Clients get a stable identity for that Person without handling sign-in themselves.
+
+- When a Client sends a Person who isn't signed in, they see a sign-in page that names that Client, with an email and password form, then **Continue with Google** below it, a **Forgot password?** link (FR-4) and a **Create an account** link (FR-3).
+- The first time a Google login completes, it creates the Person's Account. The same Google login always reaches the same Account afterwards, even if its email address has changed at Google.
+- A Person can sign in with their email and password once that email is confirmed (FR-3).
+- A wrong email or password gets one message, whether or not the email has an Account.
+- After 5 wrong passwords for one email within 15 minutes, password sign-in for that email is refused for 15 minutes. Google sign-in and resetting the password still work.
+- After signing in, the Person lands back on the Client they came from, signed in.
+- While signed in at `auth.<domain>`, any other Client signs them in with no page and no click.
+- A Client can check whether the Person is signed in without showing any page. If they aren't, the Client is told so and nothing is shown.
+- Clients receive the Account's stable Subject (`acc_…`), the Person's name, email address and, when Google gave one, profile picture.
+- A sign-in at `auth.<domain>` lasts at most 30 days, and ends after 7 days in which no Client signed the Person in.
+- Opening `auth.<domain>` directly shows the sign-in page without a Client name, or, when signed in, which account is signed in with a **Sign out** button.
+- A request from an unregistered Client, or one asking to return the Person to an address the Client didn't register, shows an error page and never sends the Person anywhere.
+- **Won't:** providers other than Google; a consent screen; a list of connected apps, or revoking one app; changing name, email or password while signed in; deleting an Account; a screen to register Clients; switching between several Accounts in one browser; two-factor sign-in.
+
+**Screens** (layout and blocks: `docs/design/base.html`; copy word for word, `<…>` filled in)
+- Every split-layout page (sign in, FR-3 create an account, FR-4 reset your password) has the dark art panel: "Single sign-on", "One account for every app.", "Sign in once, and every Voca app knows it's you.", and at the bottom "Apps never see your password." On a phone the panel is hidden and the logo sits above the form.
+- **Sign in** (split): "Welcome back" and "Sign in to continue to **<Client name>**." (opened directly: "Sign in once to use every Voca app."); an Email field with placeholder "you@example.com"; a Password field with "Forgot password?" at the right of its label; **Sign in**; an "or" divider; **Continue with Google**; "New here? Create an account".
+- Sign in, Google pressed: the Google button reads "Redirecting to Google…" with a spinner and is inactive.
+- Sign in, password pressed: the button reads "Signing in…" with a spinner and is inactive.
+- Sign in, field errors, shown under the field in red: "Enter your email address.", "Enter a valid email address.", "Enter your password."
+- Sign in, wrong email or password: a red banner above the form, "That email and password don't match. Try again, or reset your password." ("reset your password" opens FR-4). The email stays filled in; the password is cleared.
+- Sign in, locked: a red banner, "Too many attempts. Wait 15 minutes, or reset your password to sign in now."
+- **Confirm your email first** (single column): "Confirm your email first" and "We sent a link to **<email>** when you created your account. Open it to finish, and you'll be signed in to <Client name>." (no Client: "…Open it to finish, and you'll be signed in."); **Send a new link** (secondary); "Back to sign in". After sending: a blue notice "We sent a new link. It can take a minute to arrive." and the button stays inactive for 60 seconds.
+- **You're signed in** (single column): "You're signed in" and "Every Voca app signs you in with this account automatically."; an account card with the avatar (the Google picture, or the name's initials), the name and the email; **Sign out** (secondary).
+- **Sign-in cancelled**: "Sign-in cancelled" and "You left Google before it finished. Nothing was changed."; **Try again**.
+- **Google email not verified**: "We couldn't verify your email" and "The email on your Google account, **<email>**, isn't verified yet. Verify it with Google, or sign in with an email and password."; **Back to sign in**.
+- **Invalid sign-in link**: "This sign-in link isn't valid" and "The app that sent you here isn't set up correctly. Go back to it and try again. If this keeps happening, contact that app's support."; "Reference: <code>"; no button.
+- **Something went wrong**: "Something went wrong" and "We couldn't finish signing you in. Please try again in a minute."; **Try again**; "Reference: <code>".
+
+**Acceptance**
+- A Person who isn't signed in, sent by a Client, sees "Welcome back", "Sign in to continue to <Client name>", an Email and a Password field, **Sign in**, then **Continue with Google** below them, **Forgot password?** and **Create an account**.
+- Completing Google sign-in with a Google login never seen before creates exactly one Account; the Client receives a Subject starting with `acc_`, and the Person's email address, name and picture.
+- Signing in again with the same Google login, including after its email changed at Google, returns the same Subject and creates no Account.
+- Signing in with the email and password of a confirmed Account returns the Person to the Client with that Account's Subject.
+- A wrong password, an email with no Account, and the email of an Account with no password all show "That email and password don't match." The email stays filled in and the password field is empty.
+- An empty email or password shows "Enter your email address." or "Enter your password." under that field; an invalid email shows "Enter a valid email address."
+- The 6th sign-in attempt within 15 minutes, after 5 wrong passwords for that email, shows "Too many attempts." even with the right password; the same password works once 15 minutes have passed since the 5th wrong one.
+- The right password for an Account whose email isn't confirmed shows "Confirm your email first"; **Send a new link** sends a new confirmation email, shows "We sent a new link.", and keeps the button inactive for 60 seconds.
+- After signing in, the browser returns to the address the Client registered and sent, and the Client can exchange what it received for the Person's identity exactly once.
+- While signed in, a second Client's sign-in returns the Person to that Client signed in, with no page shown.
+- A Client checking silently gets the Person back signed in when there is a sign-in, and is told "not signed in" with no page shown when there isn't.
+- Backing out at Google shows "Sign-in cancelled"; **Try again** shows the sign-in page for the same Client.
+- A Google login whose email isn't verified shows "We couldn't verify your email" and creates no Account.
+- An unregistered Client, or an unregistered return address, shows "This sign-in link isn't valid" with a reference code, and the browser is not redirected.
+- 7 days after the last Client sign-in, or 30 days after signing in whatever the use, the next Client sign-in shows the sign-in page.
+- Opening `auth.<domain>` while signed in shows "You're signed in" with the Account's name and email address.
