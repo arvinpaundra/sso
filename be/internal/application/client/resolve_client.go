@@ -2,7 +2,6 @@ package client
 
 import (
 	"context"
-	"errors"
 
 	"github.com/arvinpaundra/sso/internal/domain/client"
 )
@@ -22,5 +21,14 @@ func NewResolveClient(clients client.ClientReader) *ResolveClient {
 }
 
 func (u *ResolveClient) Execute(ctx context.Context, input ResolveClientInput) (ClientView, error) {
-	return ClientView{}, errors.New("not implemented: FR1-T3")
+	found, err := u.clients.FindByClientID(ctx, input.ClientID)
+	if err != nil {
+		return ClientView{}, err
+	}
+
+	if !found.HasRedirectURI(input.RedirectURI) {
+		return ClientView{}, client.ErrRedirectNotRegistered
+	}
+
+	return viewOf(found), nil
 }
