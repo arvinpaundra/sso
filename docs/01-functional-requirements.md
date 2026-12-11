@@ -5,7 +5,7 @@ Priority uses MoSCoW: **M**ust, **S**hould, **C**ould, **W**on't. Requirement ID
 ## Actors
 
 - **Person**: anyone who uses one of our apps. They have at most one Account, and sign in to it with Google or with an email and password.
-- **Client**: one of our own (first-party) apps, on a subdomain of the same domain. It sends people to `auth.<domain>` to sign in and to sign out.
+- **Client**: one of our own (first-party) apps, on a subdomain of the same domain. It sends people to `auth.<domain>` to sign in and to sign out, and is registered with a name and a logo.
 - **Operator**: the team running the platform. They register Clients; there is no screen for this yet.
 
 ---
@@ -16,6 +16,7 @@ A Person who uses several of our apps needs one Account and one sign-in: they si
 
 - When a Client sends a Person who isn't signed in, they see a sign-in page that names that Client, with an email and password form, then **Continue with Google** below it, a **Forgot password?** link (FR-4) and a **Create an account** link (FR-3).
 - The first time a Google login completes, it creates the Person's Account. The same Google login always reaches the same Account afterwards, even if its email address has changed at Google.
+- A Google login seen for the first time whose email already belongs to an Account that signs in with a password is refused: the Person is told to sign in with their password. Accounts are never joined by email.
 - A Person can sign in with their email and password once that email is confirmed (FR-3).
 - A wrong email or password gets one message, whether or not the email has an Account.
 - After 5 wrong passwords for one email within 15 minutes, password sign-in for that email is refused for 15 minutes. Google sign-in and resetting the password still work.
@@ -25,19 +26,21 @@ A Person who uses several of our apps needs one Account and one sign-in: they si
 - Clients receive the Account's stable Subject (`acc_…`), the Person's name, email address and, when Google gave one, profile picture.
 - A sign-in at `auth.<domain>` lasts at most 30 days, and ends after 7 days in which no Client signed the Person in.
 - Opening `auth.<domain>` directly shows the sign-in page without a Client name, or, when signed in, which account is signed in with a **Sign out** button.
+- Every page shows the brand of the Client that sent the Person: its registered name and logo. A page no Client sent shows no brand: no logo, and "every app" instead of an app's name.
 - A request from an unregistered Client, or one asking to return the Person to an address the Client didn't register, shows an error page and never sends the Person anywhere.
 - **Won't:** providers other than Google; a consent screen; a list of connected apps, or revoking one app; changing name, email or password while signed in; deleting an Account; a screen to register Clients; switching between several Accounts in one browser; two-factor sign-in.
 
 **Screens** (layout and blocks: `docs/design/base.html`; copy word for word, `<…>` filled in)
-- Every split-layout page (sign in, FR-3 create an account, FR-4 reset your password) has the dark art panel: "Single sign-on", "One account for every app.", "Sign in once, and every Voca app knows it's you.", and at the bottom "Apps never see your password." On a phone the panel is hidden and the logo sits above the form.
-- **Sign in** (split): "Welcome back" and "Sign in to continue to **<Client name>**." (opened directly: "Sign in once to use every Voca app."); an Email field with placeholder "you@example.com"; a Password field with "Forgot password?" at the right of its label; **Sign in**; an "or" divider; **Continue with Google**; "New here? Create an account".
+- Every split-layout page (sign in, FR-3 create an account, FR-4 reset your password) has the dark art panel: the Client's logo and name at the top (none with no Client), "Single sign-on", "One account for every app.", "Sign in once, and every app knows it's you.", and at the bottom "Apps never see your password." On a phone the panel is hidden and the Client's logo sits above the form. Single-column pages show the Client's logo above the heading, or none with no Client.
+- **Sign in** (split): "Welcome back" and "Sign in to continue to **<Client name>**." (opened directly: "Sign in once to use every app."); an Email field with placeholder "you@example.com"; a Password field with "Forgot password?" at the right of its label; **Sign in**; an "or" divider; **Continue with Google**; "New here? Create an account".
 - Sign in, Google pressed: the Google button reads "Redirecting to Google…" with a spinner and is inactive.
 - Sign in, password pressed: the button reads "Signing in…" with a spinner and is inactive.
 - Sign in, field errors, shown under the field in red: "Enter your email address.", "Enter a valid email address.", "Enter your password."
 - Sign in, wrong email or password: a red banner above the form, "That email and password don't match. Try again, or reset your password." ("reset your password" opens FR-4). The email stays filled in; the password is cleared.
 - Sign in, locked: a red banner, "Too many attempts. Wait 15 minutes, or reset your password to sign in now."
 - **Confirm your email first** (single column): "Confirm your email first" and "We sent a link to **<email>** when you created your account. Open it to finish, and you'll be signed in to <Client name>." (no Client: "…Open it to finish, and you'll be signed in."); **Send a new link** (secondary); "Back to sign in". After sending: a blue notice "We sent a new link. It can take a minute to arrive." and the button stays inactive for 60 seconds.
-- **You're signed in** (single column): "You're signed in" and "Every Voca app signs you in with this account automatically."; an account card with the avatar (the Google picture, or the name's initials), the name and the email; **Sign out** (secondary).
+- **You're signed in** (single column): "You're signed in" and "Every app signs you in with this account automatically."; an account card with the avatar (the Google picture, or the name's initials), the name and the email; **Sign out** (secondary).
+- **Email already has an account** (single column): "This email already has an account" and "**<email>** already has an account that signs in with a password. Sign in with your email and password instead."; **Sign in with password**, which opens the sign-in page for the same Client with the email filled in; "Forgot password?", which opens FR-4.
 - **Sign-in cancelled**: "Sign-in cancelled" and "You left Google before it finished. Nothing was changed."; **Try again**.
 - **Google email not verified**: "We couldn't verify your email" and "The email on your Google account, **<email>**, isn't verified yet. Verify it with Google, or sign in with an email and password."; **Back to sign in**.
 - **Invalid sign-in link**: "This sign-in link isn't valid" and "The app that sent you here isn't set up correctly. Go back to it and try again. If this keeps happening, contact that app's support."; "Reference: <code>"; no button.
@@ -47,6 +50,8 @@ A Person who uses several of our apps needs one Account and one sign-in: they si
 - A Person who isn't signed in, sent by a Client, sees "Welcome back", "Sign in to continue to <Client name>", an Email and a Password field, **Sign in**, then **Continue with Google** below them, **Forgot password?** and **Create an account**.
 - Completing Google sign-in with a Google login never seen before creates exactly one Account; the Client receives a Subject starting with `acc_`, and the Person's email address, name and picture.
 - Signing in again with the same Google login, including after its email changed at Google, returns the same Subject and creates no Account.
+- A first-time Google login whose verified email belongs to an Account with a password shows "This email already has an account", creates no Account and links nothing; **Sign in with password** shows the sign-in page with that email filled in.
+- A sign-in page for a Client shows that Client's registered name and logo; opened directly, it shows no logo and "Sign in once to use every app."
 - Signing in with the email and password of a confirmed Account returns the Person to the Client with that Account's Subject.
 - A wrong password, an email with no Account, and the email of an Account with no password all show "That email and password don't match." The email stays filled in and the password field is empty.
 - An empty email or password shows "Enter your email address." or "Enter your password." under that field; an invalid email shows "Enter a valid email address."
@@ -73,14 +78,14 @@ A Person signing out of one of our apps expects to be signed out of all of them,
 - **Won't:** signing out of a single Client only (each Client does that itself); signing out other devices; signing the Person out of Google.
 
 **Screens** (single column)
-- **Confirm sign-out**: "Sign out of every Voca app?" and "You'll be signed out here and in every app you used in this browser."; the account card; **Sign out**; **Cancel** (secondary).
+- **Confirm sign-out**: "Sign out of every app?" and "You'll be signed out here and in every app you used in this browser."; the account card; **Sign out**; **Cancel** (secondary).
 - Confirm, pressed: **Sign out** reads "Signing out…" with a spinner; both buttons are inactive.
-- **Signed out**: "You're signed out" and "You've been signed out of every Voca app in this browser."; **Sign in again** (secondary), which opens the sign-in page with no Client. Also shown when a sign-out link is opened while already signed out.
+- **Signed out**: "You're signed out" and "You've been signed out of every app in this browser."; **Sign in again** (secondary), which opens the sign-in page with no Client. Also shown when a sign-out link is opened while already signed out.
 - **Page expired**: "This page has expired" and "For your security, sign-out pages expire after a while. You're still signed in."; **Sign out**, which shows a fresh confirmation.
 
 **Acceptance**
 - A Client sending a signed-in Person to sign out, naming the Person, ends the sign-in with no page shown and returns the browser to the Client's registered post-sign-out address.
-- A sign-out request that doesn't name the Person shows "Sign out of every Voca app?" with the Account; **Sign out** ends the sign-in, **Cancel** shows "You're signed in".
+- A sign-out request that doesn't name the Person shows "Sign out of every app?" with the Account; **Sign out** ends the sign-in, **Cancel** shows "You're signed in".
 - After sign-out, any Client's sign-in shows the sign-in page.
 - Within 10 seconds of a sign-out, every Client the Person signed in to during that sign-in is notified of it for that Person's Subject; Clients they didn't use are not notified.
 - A sign-out asking for an unregistered return address signs the Person out and shows "You're signed out", with no redirect.
@@ -101,23 +106,24 @@ A Person without a Google account, or who would rather not use it, needs to crea
 - **Won't:** usernames; choosing a profile picture; checking passwords against breach lists; inviting others.
 
 **Screens**
-- **Create your account** (split): "Create your account" and "One account for every Voca app. You'll continue to **<Client name>** when you're done."; a Name field with placeholder "Your name"; Email ("you@example.com"); Password with the hint "At least 10 characters."; **Create account**; an "or" divider; **Continue with Google**; "Already have an account? Sign in".
+- **Create your account** (split): "Create your account" and "One account for every app. You'll continue to **<Client name>** when you're done."; a Name field with placeholder "Your name"; Email ("you@example.com"); Password with the hint "At least 10 characters."; **Create account**; an "or" divider; **Continue with Google**; "Already have an account? Sign in".
 - Create, pressed: the button reads "Creating account…" with a spinner and is inactive.
 - Create, field errors under the field in red: "Enter your name.", "Enter a valid email address.", "Use at least 10 characters."
 - **Check your email** (single column): "Check your email" and "We sent a link to **<email>**. Open it within 24 hours to finish creating your account."; **Send a new link** (secondary); "Use a different email", which goes back to the form with the name filled in. After sending: the blue notice "We sent a new link. It can take a minute to arrive." and the button stays inactive for 60 seconds.
 - **Link expired** (single column): "This link has expired" and "Confirmation links work once, for 24 hours. Send yourself a new one."; the Email field, filled in; **Send a new link**, which shows Check your email with the notice.
-- Email **"Confirm your email for Voca Account"**, from "Voca Account": the logo; "Hi <name>, confirm this is your email to finish creating your Voca account."; a **Confirm email** button; "This link works once, for 24 hours. If you didn't create an account, ignore this email and nothing happens."
-- Email **"You already have a Voca account"**: "Hi <name>, someone tried to create a Voca account with this email, but you already have one."; a **Sign in** button; "Forgot your password? Reset it. If this wasn't you, ignore this email: your account hasn't changed."
+- Emails carry the brand of the Client the Person started from: its name as the sender and its logo at the top. With no Client, the sender is "Your account team", there is no logo, and "for <Client name>" is left out.
+- Email **"Confirm your email for <Client name>"**: "Hi <name>, confirm this is your email to finish creating your account."; a **Confirm email** button; "This link works once, for 24 hours. If you didn't create an account, ignore this email and nothing happens."
+- Email **"You already have an account"**: "Hi <name>, someone tried to create an account with this email, but you already have one." (an Account that signs in with Google adds "It signs in with Google."); a **Sign in** button; "Forgot your password? Reset it. If this wasn't you, ignore this email: your account hasn't changed."
 
 **Acceptance**
 - **Create an account** on the sign-in page for a Client shows "Create your account" naming that Client, Name, Email and Password, **Create account**, then **Continue with Google** below them.
 - An empty name shows "Enter your name."; an invalid email "Enter a valid email address."; a password under 10 characters "Use at least 10 characters." The name and email stay filled in, the password field is empty, and no Account is created.
-- Valid details create one Account with an unconfirmed email, send one email "Confirm your email for Voca Account", and show "Check your email" with that address.
+- Valid details create one Account with an unconfirmed email, send one email "Confirm your email for <Client name>", and show "Check your email" with that address.
 - Signing in with that email and password before the link is opened shows "Confirm your email first".
 - Opening the link within 24 hours confirms the email, signs the Person in and returns them to the Client they started from, with that Account's Subject.
 - Opening the link a second time, after 24 hours, or after a newer link was sent shows "This link has expired".
 - **Send a new link** sends a new email and shows "We sent a new link."; it is inactive for 60 seconds after each send.
-- Creating an account with an email that already has an Account creates nothing, shows the same "Check your email" page, and sends "You already have a Voca account" instead.
+- Creating an account with an email that already has an Account creates nothing, shows the same "Check your email" page, and sends "You already have an account" instead.
 
 ## FR-4 Reset a forgotten password (M)
 
@@ -127,22 +133,23 @@ A Person who forgot their password needs to choose a new one using only their em
 - The page after sending looks the same whether or not the email has an Account.
 - The link works once, for 1 hour; sending again, at most once a minute, makes earlier links stop working.
 - Choosing a new password (at least 10 characters) saves it, confirms the email, ends the Person's sign-ins on every other browser and device, lifts a too-many-attempts lock, and signs them in here.
-- An Account that signs in only with Google can use this to add a password.
+- An Account that signs in only with Google gets an email saying so instead of a reset link; no password is added. Accounts are never joined by email.
 - **Won't:** changing the password while signed in; security questions; resetting by text message.
 
 **Screens**
 - **Reset your password** (split): "Reset your password" and "Enter your account's email. We'll send you a link to choose a new password."; the Email field, filled in from the sign-in page when typed there; **Send reset link**; "Back to sign in".
 - Reset, pressed: the button reads "Sending…" with a spinner and is inactive. Error under the field: "Enter a valid email address."
-- **Check your email** (single column): "Check your email" and "If **<email>** has a Voca account, we sent it a link. It works once, for 1 hour."; **Send again** (secondary), inactive for 60 seconds after each send; "Back to sign in".
+- **Check your email** (single column): "Check your email" and "If **<email>** has an account, we sent it a link. It works once, for 1 hour."; **Send again** (secondary), inactive for 60 seconds after each send; "Back to sign in".
 - **Choose a new password** (single column): "Choose a new password" and "For **<email>**."; a New password field with the hint "At least 10 characters."; **Save password**. Pressed: "Saving…" with a spinner. Error: "Use at least 10 characters."
 - **Password changed**: "Password changed" and "You're signed in. We signed you out on every other browser and device."; **Continue to <Client name>**, or **Done** with no Client.
 - **Link expired**: "This link has expired" and "Reset links work once, for 1 hour."; **Send a new link**, which opens Reset your password; "Back to sign in".
-- Email **"Reset your Voca password"**, from "Voca Account": the logo; "Hi <name>, we got a request to reset the password for your Voca account."; a **Choose a new password** button; "This link works once, for 1 hour. If you didn't ask for this, ignore this email: your password stays the same."
+- Email **"Reset your password for <Client name>"** (branded as in FR-3): "Hi <name>, we got a request to reset the password for your account."; a **Choose a new password** button; "This link works once, for 1 hour. If you didn't ask for this, ignore this email: your password stays the same."
+- Email **"Your account signs in with Google"** (branded as in FR-3): "Hi <name>, someone asked to reset the password for your account, but it signs in with Google and has no password."; a **Sign in** button; "If this wasn't you, ignore this email: nothing has changed."
 
 **Acceptance**
 - **Forgot password?** shows "Reset your password" with an Email field, filled in with what the Person typed on the sign-in page.
 - An empty or invalid email shows "Enter a valid email address." and sends nothing.
-- A valid email shows "Check your email" whether or not it has an Account; only an email with an Account receives "Reset your Voca password".
+- A valid email shows "Check your email" whether or not it has an Account; an Account with a password receives "Reset your password for <Client name>", an Account that signs in only with Google receives "Your account signs in with Google", and any other email receives nothing.
 - **Send again** is inactive for 60 seconds after each send; each send makes earlier links stop working.
 - Opening a valid link shows "Choose a new password" with the Account's email.
 - A new password under 10 characters shows "Use at least 10 characters." and changes nothing.
@@ -150,3 +157,4 @@ A Person who forgot their password needs to choose a new one using only their em
 - After a reset, **Continue to <Client name>** returns the Person to the Client they started from, signed in; with no Client it reads **Done** and shows "You're signed in".
 - Opening the link a second time, after 1 hour, or after a newer link was sent shows "This link has expired".
 - A reset lifts a too-many-attempts lock on that email at once.
+- A reset request for an Account that signs in only with Google adds no password: signing in with any password for that email still shows "That email and password don't match."
