@@ -87,3 +87,34 @@ A Person signing out of one of our apps expects to be signed out of all of them,
 - **Sign out** on the "You're signed in" page signs out with no confirmation and shows "You're signed out".
 - Signing out in one browser leaves a sign-in in another browser working.
 - A confirmation page submitted after it expired shows "This page has expired" and the Person stays signed in.
+
+## FR-3 Create an account with email (M)
+
+A Person without a Google account, or who would rather not use it, needs to create an Account with their name, email and a password, and prove the email is theirs.
+
+- **Create an account** on the sign-in page opens a form with Name, Email and Password fields, then **Continue with Google** below it, for the same Client.
+- A password has at least 10 characters.
+- Creating the Account sends a confirmation link to the email; the Account can't sign in with its password until the link is opened.
+- The link works once, for 24 hours. Opening it confirms the email, signs the Person in and takes them to the Client they started from.
+- **Send a new link** sends a fresh link, at most once a minute; earlier links stop working.
+- When the email already has an Account, the page looks exactly as if it worked, and the email says the Account already exists, with a sign-in link. Nobody can learn from the page which emails have an Account.
+- **Won't:** usernames; choosing a profile picture; checking passwords against breach lists; inviting others.
+
+**Screens**
+- **Create your account** (split): "Create your account" and "One account for every Voca app. You'll continue to **<Client name>** when you're done."; a Name field with placeholder "Your name"; Email ("you@example.com"); Password with the hint "At least 10 characters."; **Create account**; an "or" divider; **Continue with Google**; "Already have an account? Sign in".
+- Create, pressed: the button reads "Creating account…" with a spinner and is inactive.
+- Create, field errors under the field in red: "Enter your name.", "Enter a valid email address.", "Use at least 10 characters."
+- **Check your email** (single column): "Check your email" and "We sent a link to **<email>**. Open it within 24 hours to finish creating your account."; **Send a new link** (secondary); "Use a different email", which goes back to the form with the name filled in. After sending: the blue notice "We sent a new link. It can take a minute to arrive." and the button stays inactive for 60 seconds.
+- **Link expired** (single column): "This link has expired" and "Confirmation links work once, for 24 hours. Send yourself a new one."; the Email field, filled in; **Send a new link**, which shows Check your email with the notice.
+- Email **"Confirm your email for Voca Account"**, from "Voca Account": the logo; "Hi <name>, confirm this is your email to finish creating your Voca account."; a **Confirm email** button; "This link works once, for 24 hours. If you didn't create an account, ignore this email and nothing happens."
+- Email **"You already have a Voca account"**: "Hi <name>, someone tried to create a Voca account with this email, but you already have one."; a **Sign in** button; "Forgot your password? Reset it. If this wasn't you, ignore this email: your account hasn't changed."
+
+**Acceptance**
+- **Create an account** on the sign-in page for a Client shows "Create your account" naming that Client, Name, Email and Password, **Create account**, then **Continue with Google** below them.
+- An empty name shows "Enter your name."; an invalid email "Enter a valid email address."; a password under 10 characters "Use at least 10 characters." The name and email stay filled in, the password field is empty, and no Account is created.
+- Valid details create one Account with an unconfirmed email, send one email "Confirm your email for Voca Account", and show "Check your email" with that address.
+- Signing in with that email and password before the link is opened shows "Confirm your email first".
+- Opening the link within 24 hours confirms the email, signs the Person in and returns them to the Client they started from, with that Account's Subject.
+- Opening the link a second time, after 24 hours, or after a newer link was sent shows "This link has expired".
+- **Send a new link** sends a new email and shows "We sent a new link."; it is inactive for 60 seconds after each send.
+- Creating an account with an email that already has an Account creates nothing, shows the same "Check your email" page, and sends "You already have a Voca account" instead.
