@@ -1,5 +1,6 @@
 export const CRITICAL = [
-  "migrations/**", "go.mod", "go.sum", "Makefile", ".golangci.yml",
+  "be/migrations/**", "be/go.mod", "be/go.sum", "go.work", "Makefile", ".golangci.yml",
+  "package.json", "bun.lock", "sgconfig.yml", "lint/**", "fe/functions/**", "fe/public/_headers",
   "scripts/**", ".github/**", ".githooks/**", ".claude/**",
   "AGENTS.md", "docs/13-decisions.md", "docs/conventions.md", "docs/glossary.md"
 ]

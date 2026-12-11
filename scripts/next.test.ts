@@ -71,6 +71,6 @@ test("test failures print bare file names; they are mapped to the failing packag
 
   const result = firstError(log)
 
-  expect(result.files).toEqual(["internal/session/sign_out_test.go"])
+  expect(result.files).toEqual(["be/internal/session/sign_out_test.go"])
   expect(result.finding).not.toContain("ok  ")
 })

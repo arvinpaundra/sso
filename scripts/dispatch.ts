@@ -88,8 +88,13 @@ const worktreeFor = (branch: string, base?: string): string => {
     git("worktree", "add", "-B", branch, path, `origin/${branch}`)
   }
 
-  const install = Bun.spawnSync(["go", "mod", "download"], { cwd: path, stdout: "pipe", stderr: "pipe" })
-  if (install.exitCode !== 0) throw new Error(`go mod download in ${path}: ${install.stderr}`)
+  const go = Bun.spawnSync(["go", "-C", "be", "mod", "download"], { cwd: path, stdout: "pipe", stderr: "pipe" })
+  if (go.exitCode !== 0) throw new Error(`go mod download in ${path}: ${go.stderr}`)
+
+  if (existsSync(`${path}/package.json`)) {
+    const bun = Bun.spawnSync(["bun", "install", "--frozen-lockfile"], { cwd: path, stdout: "pipe", stderr: "pipe" })
+    if (bun.exitCode !== 0) throw new Error(`bun install in ${path}: ${bun.stderr}`)
+  }
   return path
 }
 

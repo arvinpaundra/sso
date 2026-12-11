@@ -2,9 +2,11 @@
 
 ## Layout
 
+Go lives in `be/`; every Go path below is relative to it. `contract/` and `fe/` are in "Contract and app" below.
+
 ```
 main.go
-cmd/                         cobra commands: root, rest
+cmd/                         cobra commands: root, rest, migrate
 internal/
   domain/<context>/          aggregates, value objects, domain events, errors, repository interfaces
   application/<context>/     use cases, one per file
@@ -72,7 +74,7 @@ Bounded contexts: `identity`, `session`, `client`, `grant`. A folder is created 
 
 ## Tests
 
-- Standard `testing`, table-driven. Every package keeps its tests, unit and integration alike, in its own `test/` folder: `internal/config/test/config_test.go` tests `internal/config`. The folder's package is `test`, and its tests use only exported names.
+- Standard `testing`, table-driven. Every package keeps its tests, unit and integration alike, in its own `test/` folder: `be/internal/config/test/config_test.go` tests `be/internal/config`. The folder's package is `test`, and its tests use only exported names.
 - A package whose tests use `databasetest` has a `main_test.go` with `func TestMain(m *testing.M) { os.Exit(databasetest.Main(m)) }`, so the shared PostgreSQL container is stopped.
 - Domain and application tests use small hand-written fakes.
 - Repository tests run against PostgreSQL with `testcontainers-go`, and skip under `go test -short`.
@@ -81,3 +83,13 @@ Bounded contexts: `identity`, `session`, `client`, `grant`. A folder is created 
 ## Comments
 
 Normal Go practice: doc comments where a name is not enough, and comments that say why. Never comments that repeat the code.
+
+## Contract and app (TypeScript)
+
+- Bun workspaces, `tsc` strict, Voca's ast-grep rules (`bun run lint`). Effect UI packages are pinned to one commit SHA (ADR 23).
+- `contract/`: one `HttpApi` for `/api`, a Schema for every request, response and error. `bun run --cwd contract openapi` rewrites `contract/openapi.json`; commit it with the change.
+- `fe/`: one Component per FR screen; the copy comes word for word from the FR's **Screens**, the look from `docs/design/base.html`. The brand comes from `client_id` in the query and the fixed list in `fe/src/brands.ts` (ADR 28).
+- `fe/` calls Go only through the client generated from `contract/`, with JSON bodies (ADR 27). It never stores a token: the session is the HttpOnly cookie.
+- `fe/functions/`: the origin proxy of ADR 25; it forwards the allow-list only, with `redirect: "manual"`.
+- Tests: a few cases per screen, in `fe/src/<feature>/test/`, against a fake API built from `contract/`.
+

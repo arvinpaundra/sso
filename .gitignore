@@ -7,3 +7,5 @@
 bin/
 .claude/worktrees/
 docs/design/fr-*.html
+node_modules/
+fe/dist/

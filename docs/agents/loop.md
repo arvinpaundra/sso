@@ -57,7 +57,7 @@ Implementers and repairers are not subagents: each is a `claude -p` session with
 Run the locked tests of a task against its stubs before creating its issue:
 
 ```
-go test ./internal/application/session/...
+go test ./be/internal/application/session/...
 ```
 
 It passes only when at least one test fails and every failure mentions `not implemented: <TASK>`. A 401, another task's stub, a compile error or a wrong expectation means the tests or the split are wrong.

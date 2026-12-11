@@ -14,4 +14,5 @@ for f in .env; do
   [ -e "$main/$f" ] && [ ! -e "$f" ] && ln -s "$main/$f" "$f" && echo "worktree: linked $f"
 done
 
-go mod download
+go -C be mod download
+[ -f package.json ] && bun install --frozen-lockfile

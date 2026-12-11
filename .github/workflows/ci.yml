@@ -21,11 +21,12 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-go@v5
         with:
-          go-version-file: go.mod
+          go-version-file: be/go.mod
       - run: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.13.2
-      - uses: oven-sh/setup-bun@v2 # the workflow scripts only
+      - uses: oven-sh/setup-bun@v2 # the workflow scripts, contract/ and fe/
         with:
           bun-version: 1.3.10
+      - run: '[ ! -f package.json ] || bun install --frozen-lockfile'
       # A task PR is one linked (GitHub's "closing issues": a closing keyword or the Development sidebar) to an issue
       # labelled `task`. It runs the path guard with the hash written on that issue's VERIFY line.
       # Ceiling: a PR not linked to its task issue skips the guard; the owner's review is the backstop.
