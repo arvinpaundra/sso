@@ -12,21 +12,32 @@ export const ErrorPage = Html.component({
   name: "ErrorPage",
   props: Schema.Struct({
     reference: Schema.String,
+    authRequestId: Schema.String,
     clientId: Schema.String
   }),
   model: Schema.Struct({
     reference: Schema.String,
+    authRequestId: Schema.String,
     clientId: Schema.String
   }),
   message: ErrorMessage
 }).make({
   init: ($) => ({
     reference: $.props.reference,
+    authRequestId: $.props.authRequestId,
     clientId: $.props.clientId
   }),
   update: {
+    // The Auth Request goes back with the Client, so the Person still returns to the app.
     ClickedTryAgain: ($) =>
-      $.run(AppNavigation.Login.push({ search: { client_id: $.model.clientId } }).pipe(Command.asNoop))
+      $.run(
+        AppNavigation.Login.push({
+          search: {
+            auth_request_id: $.model.authRequestId,
+            client_id: $.model.clientId
+          }
+        }).pipe(Command.asNoop)
+      )
   },
   view: (h, model) =>
     SoloLayout(h, {

@@ -23,7 +23,8 @@ export const HomePageNoDeps = Html.component({
   name: "HomePage",
   model: Schema.Struct({}),
   message: Schema.Never,
-  queries: { me: { query: Me, args: () => undefined } }
+  // `Me` takes no args; `undefined` would disable the query, so it gets an empty object.
+  queries: { me: { query: Me, args: () => ({}) } }
 }).make({
   init: () => ({}),
   update: ($) => $.model,

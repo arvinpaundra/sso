@@ -36,9 +36,15 @@ export const GooglePageNoDeps = Html.component({
     clientId: $.props.clientId
   }),
   update: {
+    // The Auth Request goes back with the Client, so the Person still returns to the app.
     ClickedBackToSignIn: ($) =>
       $.run(
-        AppNavigation.Login.push({ search: { client_id: $.model.clientId } }).pipe(Command.asNoop)
+        AppNavigation.Login.push({
+          search: {
+            auth_request_id: $.model.authRequestId,
+            client_id: $.model.clientId
+          }
+        }).pipe(Command.asNoop)
       ),
     ClickedSignInWithPassword: ($, { email }) =>
       $.run(

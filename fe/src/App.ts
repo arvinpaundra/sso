@@ -61,6 +61,7 @@ export const App = Html.component({
             key: "error",
             props: {
               reference: route.search.reference,
+              authRequestId: route.search.auth_request_id,
               clientId: route.search.client_id
             }
           }),
