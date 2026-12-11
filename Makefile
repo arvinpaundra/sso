@@ -5,13 +5,13 @@ setup:
 	git config core.hooksPath .githooks
 
 rest:
-	go run . rest -p $(REST_PORT)
+	go run ./be rest -p $(REST_PORT)
 
 build:
-	CGO_ENABLED=0 go build -o ./bin/$(APP_NAME) .
+	CGO_ENABLED=0 go build -o ./bin/$(APP_NAME) ./be
 
 test:
-	go test ./...
+	go test ./be/...
 
 verify:
 	bun scripts/verify.ts
