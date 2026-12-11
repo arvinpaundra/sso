@@ -11,7 +11,7 @@ import (
 	"github.com/arvinpaundra/sso/internal/domain/identity"
 )
 
-func TestHasherIsArgon2id(t *testing.T) {
+func TestHasherIsBcrypt(t *testing.T) {
 	f := newFixture(t)
 
 	hash, err := f.hasher.Hash(rightPassword)
@@ -19,8 +19,8 @@ func TestHasherIsArgon2id(t *testing.T) {
 		t.Fatalf("Hash error = %v", err)
 	}
 
-	if !strings.HasPrefix(hash, "$argon2id$") {
-		t.Errorf("hash %q is not in the argon2id PHC format", hash)
+	if !strings.HasPrefix(hash, "$2a$12$") {
+		t.Errorf("hash %q is not bcrypt at cost 12", hash)
 	}
 	if strings.Contains(hash, rightPassword) {
 		t.Errorf("hash contains the password")
@@ -42,6 +42,23 @@ func TestHasherIsArgon2id(t *testing.T) {
 	ok, err = f.hasher.Verify(hash, "wrong")
 	if err != nil || ok {
 		t.Errorf("Verify(wrong) = %v, %v; want false, nil", ok, err)
+	}
+
+	// bcrypt reads only 72 bytes: longer passwords are refused when hashed and never match.
+	long := strings.Repeat("a", 72)
+
+	longHash, err := f.hasher.Hash(long)
+	if err != nil {
+		t.Fatalf("Hash of 72 bytes error = %v", err)
+	}
+
+	if _, err := f.hasher.Hash(long + "a"); err == nil {
+		t.Errorf("Hash of 73 bytes error = nil, want an error")
+	}
+
+	ok, err = f.hasher.Verify(longHash, long+"a")
+	if err != nil || ok {
+		t.Errorf("Verify(73 bytes sharing the first 72) = %v, %v; want false, nil", ok, err)
 	}
 }
 

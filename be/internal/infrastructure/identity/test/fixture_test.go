@@ -23,7 +23,7 @@ func (c *clock) Now() time.Time {
 type fixture struct {
 	db       *gorm.DB
 	clock    *clock
-	hasher   *infraidentity.Argon2idHasher
+	hasher   *infraidentity.BcryptHasher
 	password *appidentity.SignInWithPassword
 	google   *appidentity.SignInWithGoogle
 	get      *appidentity.GetAccount
@@ -39,7 +39,7 @@ func newFixture(t *testing.T) fixture {
 	db := databasetest.New(t)
 	c := &clock{now: time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)}
 	repo := infraidentity.NewRepository(db)
-	hasher := infraidentity.NewArgon2idHasher()
+	hasher := infraidentity.NewBcryptHasher()
 
 	return fixture{
 		db:       db,
