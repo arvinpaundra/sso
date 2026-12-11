@@ -11,3 +11,9 @@ Idioms workers had to discover, added by the decision thread after each feature 
 ## Tests
 
 - HTTP: `httptest.NewRequest` + `httptest.NewRecorder`.
+
+## testcontainers-go on Podman
+
+- Podman answers on `/var/run/docker.sock`, so testcontainers finds it with no `DOCKER_HOST`.
+- Ryuk can't start under Podman (no `bridge` network). Developer machines set `ryuk.disabled=true` in `~/.testcontainers.properties`, so tests must terminate their own containers (`t.Cleanup`, or `TestMain` for a shared one).
+- Use `modules/postgres` with `postgres.BasicWaitStrategies()` and the image `docker.io/library/postgres:17-alpine`: Podman needs the full image name.
