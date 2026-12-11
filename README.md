@@ -1,12 +1,12 @@
 # sso
 
-Single sign-on for the platform: one Google sign-in for every app, served at `auth.<domain>`.
+Single sign-on for the platform: one Google sign-in for every app, served at `sso.<domain>`.
 
 Go, `net/http`, PostgreSQL. See [docs/03-architecture.md](docs/03-architecture.md), [docs/conventions.md](docs/conventions.md) and [docs/glossary.md](docs/glossary.md).
 
 ## Development
 
-Needs Go, `golangci-lint` and Bun (for the workflow scripts only).
+Needs Go, `golangci-lint` and Bun (the workflow scripts, `contract/` and `fe/`).
 
 ```
 make setup     # enables .githooks (pre-push runs the fast gate)

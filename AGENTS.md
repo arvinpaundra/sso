@@ -1,6 +1,6 @@
 # Agent rules for sso
 
-sso is a Go service: one module at the repository root. Specs live in `docs/`; the workflow scripts in `scripts/` are TypeScript run with Bun. The decision thread's process (dispatch, merging, trunk rules) is in `docs/agents/loop.md`.
+sso is a monorepo: the Go service in `be/` (one module; `go.work` at the root, so Go commands run from there), our API contract in `contract/` and the sign-in app in `fe/` (TypeScript, Bun workspaces). Specs live in `docs/`; the workflow scripts in `scripts/` are TypeScript run with Bun. The decision thread's process (dispatch, merging, trunk rules) is in `docs/agents/loop.md`.
 
 ## If you were given a task (a GitHub issue)
 
@@ -12,7 +12,7 @@ sso is a Go service: one module at the repository root. Specs live in `docs/`; t
 6. Commit, push, and open a PR to `master`: title `[Type] Title`, body following `.github/pull_request_template.md` with `Closes #<N>`, and `gh pr create --assignee @me`. Reply with `{pr, green, disputed, couldNotDo}`.
 7. Your PR stays yours until it merges. Findings come back to you: a CI failure, a conflict with `master`, the owner's review (`gh pr view <PR> --comments`). Fix them on the same branch, run VERIFY, and push; after a rebase onto `master`, push with `--force-with-lease`. If a finding looks wrong, reply `disputed: …` instead of working around it. If the same check fails 3 rounds in a row, stop and report.
 
-If the spec or a locked test looks wrong, **stop and report it**. `docs/01-functional-requirements.md` and `docs/design/` belong to the product role; the rest of `docs/`, and `migrations/` (unless your task allows them), `scripts/`, `.golangci.yml`, `.github/`, `.githooks/`, `.claude/` and this file belong to the decision thread.
+If the spec or a locked test looks wrong, **stop and report it**. `docs/01-functional-requirements.md` and `docs/design/` belong to the product role; the rest of `docs/`, and `be/migrations/` (unless your task allows them), `scripts/`, `.golangci.yml`, `.github/`, `.githooks/`, `.claude/` and this file belong to the decision thread.
 
 ## Code and commits
 
@@ -30,13 +30,15 @@ Read [docs/conventions.md](docs/conventions.md) before writing Go, and use the w
 - `net/http` only. GORM stays in `infrastructure`; name the columns you update and lock rows you read to write.
 - Store only hashes of tokens, codes and secrets; never log them.
 - Add or upgrade a dependency only if your task says so.
+- `contract/` and `fe/`: Effect, Effect UI; see conventions "Contract and app".
 - Reference slice to copy: TODO, the first feature names it here.
 
 ## Commands
 
 | Command | What |
 |---|---|
-| `bun scripts/verify.ts [--issue N --hash H] [--fast] [--all]` | the gate: path guard, `go mod tidy -diff`, build, lint, tests |
-| `go test ./path/...` | the tests of the packages you touched |
-| `golangci-lint run ./path/...` / `golangci-lint fmt` | lint / format |
+| `bun scripts/verify.ts [--issue N --hash H] [--fast] [--all]` | the gate: path guard, `go mod tidy -diff`, build, lint, tests, then `tsc`, ast-grep and `bun test` |
+| `go test ./be/path/...` | the tests of the Go packages you touched |
+| `golangci-lint run ./be/path/...` / `golangci-lint fmt` | lint / format |
+| `bun run --cwd fe test` / `bun run --cwd contract test` | the app's or the contract's tests |
 | `bun test scripts/` | the agent-loop scripts' own tests |
