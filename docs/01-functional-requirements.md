@@ -118,3 +118,35 @@ A Person without a Google account, or who would rather not use it, needs to crea
 - Opening the link a second time, after 24 hours, or after a newer link was sent shows "This link has expired".
 - **Send a new link** sends a new email and shows "We sent a new link."; it is inactive for 60 seconds after each send.
 - Creating an account with an email that already has an Account creates nothing, shows the same "Check your email" page, and sends "You already have a Voca account" instead.
+
+## FR-4 Reset a forgotten password (M)
+
+A Person who forgot their password needs to choose a new one using only their email, without anyone learning which emails have an Account.
+
+- **Forgot password?** on the sign-in page asks for the email and sends a reset link to it when it has an Account.
+- The page after sending looks the same whether or not the email has an Account.
+- The link works once, for 1 hour; sending again, at most once a minute, makes earlier links stop working.
+- Choosing a new password (at least 10 characters) saves it, confirms the email, ends the Person's sign-ins on every other browser and device, lifts a too-many-attempts lock, and signs them in here.
+- An Account that signs in only with Google can use this to add a password.
+- **Won't:** changing the password while signed in; security questions; resetting by text message.
+
+**Screens**
+- **Reset your password** (split): "Reset your password" and "Enter your account's email. We'll send you a link to choose a new password."; the Email field, filled in from the sign-in page when typed there; **Send reset link**; "Back to sign in".
+- Reset, pressed: the button reads "Sending…" with a spinner and is inactive. Error under the field: "Enter a valid email address."
+- **Check your email** (single column): "Check your email" and "If **<email>** has a Voca account, we sent it a link. It works once, for 1 hour."; **Send again** (secondary), inactive for 60 seconds after each send; "Back to sign in".
+- **Choose a new password** (single column): "Choose a new password" and "For **<email>**."; a New password field with the hint "At least 10 characters."; **Save password**. Pressed: "Saving…" with a spinner. Error: "Use at least 10 characters."
+- **Password changed**: "Password changed" and "You're signed in. We signed you out on every other browser and device."; **Continue to <Client name>**, or **Done** with no Client.
+- **Link expired**: "This link has expired" and "Reset links work once, for 1 hour."; **Send a new link**, which opens Reset your password; "Back to sign in".
+- Email **"Reset your Voca password"**, from "Voca Account": the logo; "Hi <name>, we got a request to reset the password for your Voca account."; a **Choose a new password** button; "This link works once, for 1 hour. If you didn't ask for this, ignore this email: your password stays the same."
+
+**Acceptance**
+- **Forgot password?** shows "Reset your password" with an Email field, filled in with what the Person typed on the sign-in page.
+- An empty or invalid email shows "Enter a valid email address." and sends nothing.
+- A valid email shows "Check your email" whether or not it has an Account; only an email with an Account receives "Reset your Voca password".
+- **Send again** is inactive for 60 seconds after each send; each send makes earlier links stop working.
+- Opening a valid link shows "Choose a new password" with the Account's email.
+- A new password under 10 characters shows "Use at least 10 characters." and changes nothing.
+- Saving a valid password shows "Password changed"; the old password no longer works, the new one does, and the Person's sign-ins in other browsers have ended.
+- After a reset, **Continue to <Client name>** returns the Person to the Client they started from, signed in; with no Client it reads **Done** and shows "You're signed in".
+- Opening the link a second time, after 1 hour, or after a newer link was sent shows "This link has expired".
+- A reset lifts a too-many-attempts lock on that email at once.
