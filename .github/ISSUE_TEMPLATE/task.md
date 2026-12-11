@@ -11,7 +11,7 @@ labels: task
 allow:                          # globs the worker may change; everything else fails the path guard
   - internal/application/<context>/**
 locked:                         # tests written red by the decision thread, each pinned to its content hash; any change fails
-  internal/application/<context>/x_test.go: 1a2b3c4d  # from `bun scripts/verify.ts --print-locked <path>`
+  internal/application/<context>/test/x_test.go: 1a2b3c4d  # from `bun scripts/verify.ts --print-locked <path>`
 ```
 
 WHY: <one line: the decision or FR behind this task>
