@@ -59,40 +59,22 @@ func (h *Argon2idHasher) Hash(password string) (string, error) {
 }
 
 func (h *Argon2idHasher) Verify(hash, password string) (bool, error) {
-	parts := strings.Split(hash, "$")
-	if len(parts) != 6 || parts[0] != "" || parts[1] != "argon2id" {
-		return false, errMalformedHash
-	}
-
 	var version int
-	if _, err := fmt.Sscanf(parts[2], "v=%d", &version); err != nil || version != argon2.Version {
-		return false, errMalformedHash
-	}
-
 	var memory, iterations uint32
 	var threads uint8
-	if _, err := fmt.Sscanf(parts[3], "m=%d,t=%d,p=%d", &memory, &iterations, &threads); err != nil {
+	var rest string
+	_, err := fmt.Sscanf(hash, "$argon2id$v=%d$m=%d,t=%d,p=%d$%s", &version, &memory, &iterations, &threads, &rest)
+
+	saltText, keyText, found := strings.Cut(rest, "$")
+	salt, saltErr := base64.RawStdEncoding.DecodeString(saltText)
+	want, keyErr := base64.RawStdEncoding.DecodeString(keyText)
+
+	if err != nil || !found || saltErr != nil || keyErr != nil ||
+		version != argon2.Version || iterations == 0 || threads == 0 || len(want) == 0 {
 		return false, errMalformedHash
 	}
 
-	salt, err := base64.RawStdEncoding.DecodeString(parts[4])
-	if err != nil {
-		return false, errMalformedHash
-	}
-
-	want, err := base64.RawStdEncoding.DecodeString(parts[5])
-	if err != nil || len(want) == 0 || iterations == 0 || threads == 0 {
-		return false, errMalformedHash
-	}
-
-	got := argon2.IDKey(
-		[]byte(password),
-		salt,
-		iterations,
-		memory,
-		threads,
-		uint32(len(want)),
-	)
+	got := argon2.IDKey([]byte(password), salt, iterations, memory, threads, uint32(len(want)))
 
 	return subtle.ConstantTimeCompare(got, want) == 1, nil
 }
