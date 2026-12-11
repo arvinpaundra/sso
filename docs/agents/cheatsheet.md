@@ -11,6 +11,7 @@ Idioms workers had to discover, added by the decision thread after each feature 
 ## Tests
 
 - HTTP: `httptest.NewRequest` + `httptest.NewRecorder`.
+- Tests live in the package's `test/` folder (package `test`) and see only exported names; export a small accessor (like `router.Patterns`) rather than test from inside the package.
 
 ## testcontainers-go on Podman
 

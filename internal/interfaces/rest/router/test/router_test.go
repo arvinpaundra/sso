@@ -1,4 +1,4 @@
-package router
+package test
 
 import (
 	"net/http"
@@ -6,6 +6,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/arvinpaundra/sso/internal/interfaces/rest/router"
 	"go.uber.org/zap"
 )
 
@@ -14,10 +15,7 @@ func TestRouteInventory(t *testing.T) {
 		"GET /healthz",
 	}
 
-	got := make([]string, 0, len(routes))
-	for _, r := range routes {
-		got = append(got, r.pattern)
-	}
+	got := router.Patterns()
 
 	if !slices.Equal(got, want) {
 		t.Fatalf("routes = %v, want %v (keep docs/07-api.md in step)", got, want)
@@ -26,7 +24,7 @@ func TestRouteInventory(t *testing.T) {
 
 func TestHealthz(t *testing.T) {
 	response := httptest.NewRecorder()
-	New(zap.NewNop()).ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/healthz", nil))
+	router.New(zap.NewNop()).ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/healthz", nil))
 
 	if response.Code != http.StatusNoContent {
 		t.Fatalf("status = %d, want 204", response.Code)

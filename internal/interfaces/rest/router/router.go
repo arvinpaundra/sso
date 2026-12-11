@@ -19,6 +19,16 @@ var routes = []route{
 	{"GET /healthz", handler.Healthz},
 }
 
+// Patterns lists the route patterns in table order, for the route test.
+func Patterns() []string {
+	patterns := make([]string, 0, len(routes))
+	for _, r := range routes {
+		patterns = append(patterns, r.pattern)
+	}
+
+	return patterns
+}
+
 // New returns the server's handler.
 func New(logger *zap.Logger) http.Handler {
 	mux := http.NewServeMux()
