@@ -9,9 +9,9 @@ labels: task
 # Read by `bun scripts/verify.ts --issue <N> --hash <hash>`. Before creating the issue, get the hash from the draft:
 # `bun scripts/verify.ts --body draft.md --print-hash`, and write it on the VERIFY line. The issue is never edited after.
 allow:                          # globs the worker may change; everything else fails the path guard
-  - internal/application/<context>/**
+  - be/internal/application/<context>/**
 locked:                         # tests written red by the decision thread, each pinned to its content hash; any change fails
-  internal/application/<context>/test/x_test.go: 1a2b3c4d  # from `bun scripts/verify.ts --print-locked <path>`
+  be/internal/application/<context>/test/x_test.go: 1a2b3c4d  # from `bun scripts/verify.ts --print-locked <path>`
 ```
 
 WHY: <one line: the decision or FR behind this task>

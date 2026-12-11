@@ -18,7 +18,8 @@ test("red CI or a stale branch needs the owner", () => {
 })
 
 test.each([
-  "migrations/20260101000000_x.up.sql", "go.mod", "go.sum", "Makefile",
+  "be/migrations/20260101000000_x.up.sql", "be/go.mod", "be/go.sum", "go.work", "Makefile",
+  "package.json", "bun.lock", "fe/functions/api/[[path]].ts", "fe/public/_headers",
   ".golangci.yml", "scripts/verify.ts", ".github/workflows/ci.yml", ".claude/hooks/guard.ts", "AGENTS.md",
   "docs/13-decisions.md", "docs/conventions.md", "docs/glossary.md"
 ])("a critical path needs the owner: %s", (path) => {

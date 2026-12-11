@@ -1,5 +1,5 @@
 import { Glob } from "bun"
-import { writeFileSync } from "node:fs"
+import { existsSync, writeFileSync } from "node:fs"
 import { parseArgs } from "node:util"
 
 const { values: opt } = parseArgs({
@@ -81,9 +81,17 @@ if (docsOnly && !opt.all) {
   process.exit(0)
 }
 
-step("go.mod is tidy", ["go", "mod", "tidy", "-diff"])
-step("build", ["go", "build", "./..."])
-step("lint (golangci-lint)", ["golangci-lint", "run", "./..."])
-step("test", ["go", "test", ...(opt.fast ? ["-short"] : []), "./..."])
+// be/: the Go module, run from the root through go.work.
+step("go.mod is tidy", ["go", "-C", "be", "mod", "tidy", "-diff"])
+step("build", ["go", "build", "./be/..."])
+step("lint (golangci-lint)", ["golangci-lint", "run", "./be/..."])
+step("test", ["go", "test", ...(opt.fast ? ["-short"] : []), "./be/..."])
+
+// contract/ and fe/: the Bun workspaces, once they exist.
+if (existsSync("contract/package.json") || existsSync("fe/package.json")) {
+  step("typecheck (tsc)", ["bun", "run", "typecheck"])
+  step("lint (ast-grep)", ["bun", "run", "lint"])
+  step("test (contract, fe)", ["bun", "run", "test"])
+}
 if (opt.all || !changed || changed.some((f) => f.startsWith("scripts/"))) step("test scripts", ["bun", "test", "scripts/"])
 console.log("\nverify: all green")

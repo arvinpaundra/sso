@@ -63,7 +63,7 @@ export const firstError = (log: string): { finding: string; files: Array<string>
 
   const failed = /^FAIL\s+github\.com\/[^/\s]+\/[^/\s]+\/(\S+)/m.exec(excerpt)?.[1]
   const paths = excerpt.match(/(?<![\w/.-])(?:[\w.-]+\/)*[\w.-]+\.(?:go|sql|ts)\b/g) ?? []
-  const rooted = paths.map((p) => (failed && p.endsWith("_test.go") && !p.includes("/") ? `${failed}/${p}` : p))
+  const rooted = paths.map((p) => (failed && p.endsWith("_test.go") && !p.includes("/") ? `be/${failed}/${p}` : p))
   const files = [...new Set(rooted)].slice(0, 3)
   return { finding: `CI fails:\n${excerpt}`, files }
 }
