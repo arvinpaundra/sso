@@ -3,6 +3,7 @@ package session
 
 import (
 	"context"
+	"crypto/sha256"
 	"errors"
 	"time"
 )
@@ -24,6 +25,36 @@ type Session struct {
 	CreatedAt  time.Time
 	LastUsedAt time.Time
 	RevokedAt  *time.Time
+}
+
+// NewSession starts a Session for an Account at the given time. Its ID is set when it is stored.
+func NewSession(idHash []byte, accountID int64, now time.Time) *Session {
+	return &Session{
+		IDHash:     idHash,
+		AccountID:  accountID,
+		CreatedAt:  now,
+		LastUsedAt: now,
+	}
+}
+
+// HashToken is the form a cookie value is stored in. The SHA-256 keeps a leaked table from being used as cookies.
+func HashToken(token string) []byte {
+	sum := sha256.Sum256([]byte(token))
+
+	return sum[:]
+}
+
+// LiveAt reports whether the Session still signs its Account in at the given time.
+// It ends IdleLimit after its last use, or AbsoluteLimit after it started, and a revoked Session has ended.
+func (s *Session) LiveAt(now time.Time) bool {
+	if s.RevokedAt != nil {
+		return false
+	}
+
+	idleEnd := s.LastUsedAt.Add(IdleLimit)
+	absoluteEnd := s.CreatedAt.Add(AbsoluteLimit)
+
+	return now.Before(idleEnd) && now.Before(absoluteEnd)
 }
 
 type SessionReader interface {

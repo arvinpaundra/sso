@@ -2,7 +2,6 @@ package session
 
 import (
 	"context"
-	"errors"
 
 	"github.com/arvinpaundra/sso/internal/domain/clock"
 	"github.com/arvinpaundra/sso/internal/domain/session"
@@ -24,5 +23,16 @@ func NewRecordClientSignIn(reader session.SessionReader, writer session.SessionW
 }
 
 func (u *RecordClientSignIn) Execute(ctx context.Context, sessionID int64) error {
-	return errors.New("not implemented: FR1-T2")
+	now := u.clock.Now()
+
+	found, err := u.reader.FindByID(ctx, sessionID)
+	if err != nil {
+		return err
+	}
+
+	if !found.LiveAt(now) {
+		return session.ErrSessionNotFound
+	}
+
+	return u.writer.Touch(ctx, sessionID, now)
 }
