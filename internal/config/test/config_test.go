@@ -1,4 +1,4 @@
-package config
+package test
 
 import (
 	"crypto/ecdsa"
@@ -11,6 +11,8 @@ import (
 	"errors"
 	"strings"
 	"testing"
+
+	"github.com/arvinpaundra/sso/internal/config"
 )
 
 func pkcs8PEM(t *testing.T, key any) string {
@@ -45,7 +47,7 @@ func setValid(t *testing.T) *ecdsa.PrivateKey {
 func TestLoad(t *testing.T) {
 	key := setValid(t)
 
-	got, err := Load()
+	got, err := config.Load()
 	if err != nil {
 		t.Fatalf("Load() error = %v", err)
 	}
@@ -82,9 +84,9 @@ func TestLoadMissing(t *testing.T) {
 			setValid(t)
 			t.Setenv(name, "")
 
-			_, err := Load()
+			_, err := config.Load()
 
-			if !errors.Is(err, ErrMissing) {
+			if !errors.Is(err, config.ErrMissing) {
 				t.Fatalf("Load() error = %v, want ErrMissing", err)
 			}
 			if !strings.Contains(err.Error(), name) {
@@ -124,9 +126,9 @@ func TestLoadInvalid(t *testing.T) {
 			setValid(t)
 			t.Setenv(tt.env, tt.value)
 
-			_, err := Load()
+			_, err := config.Load()
 
-			if !errors.Is(err, ErrInvalid) {
+			if !errors.Is(err, config.ErrInvalid) {
 				t.Fatalf("Load() error = %v, want ErrInvalid", err)
 			}
 			if !strings.Contains(err.Error(), tt.env) {
@@ -140,7 +142,7 @@ func TestLoadDatabaseURL(t *testing.T) {
 	t.Setenv("SSO_DATABASE_URL", "postgres://sso:sso@localhost:5432/sso")
 	t.Setenv("SSO_ISSUER", "")
 
-	got, err := LoadDatabaseURL()
+	got, err := config.LoadDatabaseURL()
 
 	if err != nil {
 		t.Fatalf("LoadDatabaseURL() error = %v", err)
@@ -151,9 +153,9 @@ func TestLoadDatabaseURL(t *testing.T) {
 
 	t.Setenv("SSO_DATABASE_URL", "")
 
-	_, err = LoadDatabaseURL()
+	_, err = config.LoadDatabaseURL()
 
-	if !errors.Is(err, ErrMissing) {
+	if !errors.Is(err, config.ErrMissing) {
 		t.Errorf("LoadDatabaseURL() error = %v, want ErrMissing", err)
 	}
 }

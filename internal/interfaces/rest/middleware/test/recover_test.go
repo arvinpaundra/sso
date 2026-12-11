@@ -1,4 +1,4 @@
-package middleware
+package test
 
 import (
 	"net/http"
@@ -6,11 +6,12 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/arvinpaundra/sso/internal/interfaces/rest/middleware"
 	"go.uber.org/zap"
 )
 
 func TestRecoverHidesThePanic(t *testing.T) {
-	handler := Recover(zap.NewNop())(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+	handler := middleware.Recover(zap.NewNop())(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
 		panic("secret detail")
 	}))
 

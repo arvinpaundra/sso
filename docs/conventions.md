@@ -72,7 +72,8 @@ Bounded contexts: `identity`, `session`, `client`, `grant`. A folder is created 
 
 ## Tests
 
-- Standard `testing`, table-driven, next to the code as `_test.go`.
+- Standard `testing`, table-driven. Every package keeps its tests, unit and integration alike, in its own `test/` folder: `internal/config/test/config_test.go` tests `internal/config`. The folder's package is `test`, and its tests use only exported names.
+- A package whose tests use `databasetest` has a `main_test.go` with `func TestMain(m *testing.M) { os.Exit(databasetest.Main(m)) }`, so the shared PostgreSQL container is stopped.
 - Domain and application tests use small hand-written fakes.
 - Repository tests run against PostgreSQL with `testcontainers-go`, and skip under `go test -short`.
 - A stub returns `errors.New("not implemented: <TASK>")`. It never panics: a panic hides every other test in the package.
