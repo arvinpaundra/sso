@@ -12,7 +12,7 @@ import {
 
 // ───── Schemas ─────
 
-/** The id of a pending Auth Request, as Go puts it in `/login?authRequestID=`. */
+/** The id of a pending Auth Request, as Go puts it in `/login?auth_request_id=`. */
 export const AuthRequestID = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(64))
 
 /** RFC 5321 caps an address at 254 characters. */
@@ -24,9 +24,9 @@ export const Email = Schema.String.check(
 /** Capped so a huge body can't make argon2id expensive. */
 export const Password = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(1024))
 
-/** Without `authRequestID` the Person opened `sso.<domain>` directly. */
+/** Without `authRequestId` the Person opened `sso.<domain>` directly. */
 export const SignInRequest = Schema.Struct({
-  authRequestID: Schema.optionalKey(AuthRequestID),
+  authRequestId: Schema.optionalKey(AuthRequestID),
   email: Email,
   password: Password
 })
@@ -64,7 +64,7 @@ export class SignInGroup extends HttpApiGroup.make("signIn").add(
     error: [NotSignedIn, Unexpected]
   }),
   HttpApiEndpoint.get("googleOutcome", "/google-outcome", {
-    query: { authRequestID: AuthRequestID },
+    query: { auth_request_id: AuthRequestID },
     success: GoogleOutcome,
     error: [NotFound, Unexpected]
   })

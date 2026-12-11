@@ -35,7 +35,7 @@ export class SsoClient extends Context.Service<SsoClient, {
         signIn: (payload) => client.signIn.signIn({ payload }).pipe(Effect.orDie),
         me: client.signIn.me().pipe(Effect.orDie),
         googleOutcome: (authRequestID) =>
-          client.signIn.googleOutcome({ query: { authRequestID } }).pipe(Effect.orDie)
+          client.signIn.googleOutcome({ query: { auth_request_id: authRequestID } }).pipe(Effect.orDie)
       })
     })
   )

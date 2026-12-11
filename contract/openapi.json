@@ -90,7 +90,7 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "authRequestID": {
+                  "authRequestId": {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 64
@@ -191,7 +191,7 @@
         "operationId": "signIn.googleOutcome",
         "parameters": [
           {
-            "name": "authRequestID",
+            "name": "auth_request_id",
             "in": "query",
             "schema": {
               "type": "string",

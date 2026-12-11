@@ -16,7 +16,7 @@ import (
 type ProviderConfig struct {
 	Issuer        string
 	SigningKey    *ecdsa.PrivateKey
-	LoginPath     string // the sign-in page; the provider sends the Person to LoginPath?authRequestID=<id>&client_id=<client_id> (ADR 28)
+	LoginPath     string // the sign-in page; the provider sends the Person to LoginPath?auth_request_id=<id>&client_id=<client_id> (ADR 28)
 	AllowInsecure bool   // http issuers, for tests and local runs only
 	Now           func() time.Time
 }
