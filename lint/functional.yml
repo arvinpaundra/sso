@@ -1,0 +1,31 @@
+# Effectful code only (conventions "Contract and app"): no throw, try/catch or async/await in the contract or the app.
+# Tests, the OpenAPI script and the Pages Function drive Promise-based runtimes and are exempt.
+id: no-throw
+language: TypeScript
+files: ["contract/src/**/*.ts", "fe/src/**/*.ts"]
+ignores: ["**/test/**"]
+severity: error
+message: "No `throw`. Return a failure: `Effect.fail(new SomeError(...))`."
+rule: { kind: throw_statement }
+---
+id: no-try
+language: TypeScript
+files: ["contract/src/**/*.ts", "fe/src/**/*.ts"]
+ignores: ["**/test/**"]
+severity: error
+message: "No try/catch. Recover with `Effect.catchTag`."
+rule: { kind: try_statement }
+---
+id: no-async-await
+language: TypeScript
+files: ["contract/src/**/*.ts", "fe/src/**/*.ts"]
+ignores: ["**/test/**"]
+severity: error
+message: "No async/await/new Promise. Use `Effect.gen(function* () { ... })`."
+rule:
+  any:
+    - kind: await_expression
+    - pattern: new Promise($$$)
+    - all:
+        - any: [{ kind: function_declaration }, { kind: function_expression }, { kind: arrow_function }, { kind: method_definition }]
+        - regex: "^((public|private|protected|static|export|default)\\s+)*async\\b"
