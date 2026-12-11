@@ -2,7 +2,6 @@ package session
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	"github.com/arvinpaundra/sso/internal/domain/clock"
@@ -30,5 +29,20 @@ func NewResolveSession(sessions session.SessionReader, clock clock.Clock) *Resol
 }
 
 func (u *ResolveSession) Execute(ctx context.Context, token string) (ActiveSession, error) {
-	return ActiveSession{}, errors.New("not implemented: FR1-T2")
+	now := u.clock.Now()
+
+	found, err := u.sessions.FindByIDHash(ctx, session.HashToken(token))
+	if err != nil {
+		return ActiveSession{}, err
+	}
+
+	if !found.LiveAt(now) {
+		return ActiveSession{}, session.ErrSessionNotFound
+	}
+
+	return ActiveSession{
+		ID:        found.ID,
+		AccountID: found.AccountID,
+		StartedAt: found.CreatedAt,
+	}, nil
 }
