@@ -24,4 +24,4 @@ DO:
 - <node: endpoint X returns Y / use case Z does W>
 DON'T: anything outside `allow`. Never edit docs/ or locked tests; report if they look wrong.
 VERIFY: bun scripts/verify.ts --issue <N> --hash <hash>   # the dispatcher writes the real 8-hex hash here; CI reads it from this line
-DONE: CI green with the path guard, no `not implemented: <TASK>` left. Screenshots (UI only): <pages to capture and compare with the design, or none>
+DONE: CI green with the path guard, no `not implemented: <TASK>` left. Screenshots (UI only): <pages to capture and compare with the FR's screens and the base design, or none>
