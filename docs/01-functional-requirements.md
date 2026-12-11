@@ -60,3 +60,30 @@ A Person who uses several of our apps needs one Account and one sign-in: they si
 - An unregistered Client, or an unregistered return address, shows "This sign-in link isn't valid" with a reference code, and the browser is not redirected.
 - 7 days after the last Client sign-in, or 30 days after signing in whatever the use, the next Client sign-in shows the sign-in page.
 - Opening `auth.<domain>` while signed in shows "You're signed in" with the Account's name and email address.
+
+## FR-2 Sign out everywhere (M)
+
+A Person signing out of one of our apps expects to be signed out of all of them, so that the next person using the same browser can't use their apps.
+
+- A Client can send the Person to sign out; the sign-in at `auth.<domain>` ends, and every Client the Person signed in to during that sign-in is told the Person signed out.
+- When the Client says which Person is signing out, there is no page: the Person goes straight to the address the Client registered for after sign-out.
+- When it doesn't, the Person confirms on a page that shows the Account first; **Cancel** keeps them signed in.
+- When no registered address is given, the Person sees "You're signed out".
+- Signing out in one browser leaves the Person's other browsers and devices signed in.
+- **Won't:** signing out of a single Client only (each Client does that itself); signing out other devices; signing the Person out of Google.
+
+**Screens** (single column)
+- **Confirm sign-out**: "Sign out of every Voca app?" and "You'll be signed out here and in every app you used in this browser."; the account card; **Sign out**; **Cancel** (secondary).
+- Confirm, pressed: **Sign out** reads "Signing out…" with a spinner; both buttons are inactive.
+- **Signed out**: "You're signed out" and "You've been signed out of every Voca app in this browser."; **Sign in again** (secondary), which opens the sign-in page with no Client. Also shown when a sign-out link is opened while already signed out.
+- **Page expired**: "This page has expired" and "For your security, sign-out pages expire after a while. You're still signed in."; **Sign out**, which shows a fresh confirmation.
+
+**Acceptance**
+- A Client sending a signed-in Person to sign out, naming the Person, ends the sign-in with no page shown and returns the browser to the Client's registered post-sign-out address.
+- A sign-out request that doesn't name the Person shows "Sign out of every Voca app?" with the Account; **Sign out** ends the sign-in, **Cancel** shows "You're signed in".
+- After sign-out, any Client's sign-in shows the sign-in page.
+- Within 10 seconds of a sign-out, every Client the Person signed in to during that sign-in is notified of it for that Person's Subject; Clients they didn't use are not notified.
+- A sign-out asking for an unregistered return address signs the Person out and shows "You're signed out", with no redirect.
+- **Sign out** on the "You're signed in" page signs out with no confirmation and shows "You're signed out".
+- Signing out in one browser leaves a sign-in in another browser working.
+- A confirmation page submitted after it expired shows "This page has expired" and the Person stays signed in.
