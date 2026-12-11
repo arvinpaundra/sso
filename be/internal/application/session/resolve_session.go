@@ -5,6 +5,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/arvinpaundra/sso/internal/domain/clock"
 	"github.com/arvinpaundra/sso/internal/domain/session"
 )
 
@@ -18,13 +19,13 @@ type ActiveSession struct {
 // ResolveSession finds the live SSO Session of a cookie value. It never extends it.
 type ResolveSession struct {
 	sessions session.SessionReader
-	now      func() time.Time
+	clock    clock.Clock
 }
 
-func NewResolveSession(sessions session.SessionReader, now func() time.Time) *ResolveSession {
+func NewResolveSession(sessions session.SessionReader, clock clock.Clock) *ResolveSession {
 	return &ResolveSession{
 		sessions: sessions,
-		now:      now,
+		clock:    clock,
 	}
 }
 

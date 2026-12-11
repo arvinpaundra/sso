@@ -4,8 +4,8 @@ package grant
 import (
 	"context"
 	"errors"
-	"time"
 
+	"github.com/arvinpaundra/sso/internal/domain/clock"
 	"github.com/arvinpaundra/sso/internal/domain/grant"
 )
 
@@ -21,13 +21,13 @@ type AuthRequestView struct {
 // GetAuthRequest returns a pending Auth Request; an expired one is not found.
 type GetAuthRequest struct {
 	requests grant.AuthRequestReader
-	now      func() time.Time
+	clock    clock.Clock
 }
 
-func NewGetAuthRequest(requests grant.AuthRequestReader, now func() time.Time) *GetAuthRequest {
+func NewGetAuthRequest(requests grant.AuthRequestReader, clock clock.Clock) *GetAuthRequest {
 	return &GetAuthRequest{
 		requests: requests,
-		now:      now,
+		clock:    clock,
 	}
 }
 

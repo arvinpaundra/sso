@@ -5,8 +5,8 @@ import (
 	"crypto/ecdsa"
 	"errors"
 	"net/http"
-	"time"
 
+	"github.com/arvinpaundra/sso/internal/domain/clock"
 	"github.com/arvinpaundra/sso/internal/domain/grant"
 	infragrant "github.com/arvinpaundra/sso/internal/infrastructure/grant"
 	"github.com/zitadel/oidc/v3/pkg/op"
@@ -18,7 +18,7 @@ type ProviderConfig struct {
 	SigningKey    *ecdsa.PrivateKey
 	LoginPath     string // the sign-in page; the provider sends the Person to LoginPath?auth_request_id=<id>&client_id=<client_id>
 	AllowInsecure bool   // http issuers, for tests and local runs only
-	Now           func() time.Time
+	Clock         clock.Clock
 }
 
 // Provider serves the OpenID Connect endpoints at the issuer's root.

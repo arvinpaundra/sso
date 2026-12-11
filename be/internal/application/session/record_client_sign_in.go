@@ -3,8 +3,8 @@ package session
 import (
 	"context"
 	"errors"
-	"time"
 
+	"github.com/arvinpaundra/sso/internal/domain/clock"
 	"github.com/arvinpaundra/sso/internal/domain/session"
 )
 
@@ -12,14 +12,14 @@ import (
 type RecordClientSignIn struct {
 	reader session.SessionReader
 	writer session.SessionWriter
-	now    func() time.Time
+	clock  clock.Clock
 }
 
-func NewRecordClientSignIn(reader session.SessionReader, writer session.SessionWriter, now func() time.Time) *RecordClientSignIn {
+func NewRecordClientSignIn(reader session.SessionReader, writer session.SessionWriter, clock clock.Clock) *RecordClientSignIn {
 	return &RecordClientSignIn{
 		reader: reader,
 		writer: writer,
-		now:    now,
+		clock:  clock,
 	}
 }
 

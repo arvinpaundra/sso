@@ -4,8 +4,8 @@ package session
 import (
 	"context"
 	"errors"
-	"time"
 
+	"github.com/arvinpaundra/sso/internal/domain/clock"
 	"github.com/arvinpaundra/sso/internal/domain/session"
 )
 
@@ -18,13 +18,13 @@ type StartedSession struct {
 // StartSession signs an Account in at auth.<domain>.
 type StartSession struct {
 	sessions session.SessionWriter
-	now      func() time.Time
+	clock    clock.Clock
 }
 
-func NewStartSession(sessions session.SessionWriter, now func() time.Time) *StartSession {
+func NewStartSession(sessions session.SessionWriter, clock clock.Clock) *StartSession {
 	return &StartSession{
 		sessions: sessions,
-		now:      now,
+		clock:    clock,
 	}
 }
 

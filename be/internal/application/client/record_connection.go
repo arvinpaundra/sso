@@ -3,9 +3,9 @@ package client
 import (
 	"context"
 	"errors"
-	"time"
 
 	"github.com/arvinpaundra/sso/internal/domain/client"
+	"github.com/arvinpaundra/sso/internal/domain/clock"
 )
 
 type RecordConnectionInput struct {
@@ -16,13 +16,13 @@ type RecordConnectionInput struct {
 // RecordConnection notes that an Account signed in to a Client: first use once, last use every time.
 type RecordConnection struct {
 	connections client.ConnectionWriter
-	now         func() time.Time
+	clock       clock.Clock
 }
 
-func NewRecordConnection(connections client.ConnectionWriter, now func() time.Time) *RecordConnection {
+func NewRecordConnection(connections client.ConnectionWriter, clock clock.Clock) *RecordConnection {
 	return &RecordConnection{
 		connections: connections,
-		now:         now,
+		clock:       clock,
 	}
 }
 

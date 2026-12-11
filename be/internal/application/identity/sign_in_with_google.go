@@ -3,8 +3,8 @@ package identity
 import (
 	"context"
 	"errors"
-	"time"
 
+	"github.com/arvinpaundra/sso/internal/domain/clock"
 	"github.com/arvinpaundra/sso/internal/domain/identity"
 )
 
@@ -19,14 +19,14 @@ type GoogleProfile struct {
 
 // SignInWithGoogle finds or creates the Account of a Google login, never joining by email.
 type SignInWithGoogle struct {
-	uow identity.UnitOfWork
-	now func() time.Time
+	uow   identity.UnitOfWork
+	clock clock.Clock
 }
 
-func NewSignInWithGoogle(uow identity.UnitOfWork, now func() time.Time) *SignInWithGoogle {
+func NewSignInWithGoogle(uow identity.UnitOfWork, clock clock.Clock) *SignInWithGoogle {
 	return &SignInWithGoogle{
-		uow: uow,
-		now: now,
+		uow:   uow,
+		clock: clock,
 	}
 }
 

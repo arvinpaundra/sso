@@ -3,8 +3,8 @@ package identity
 import (
 	"context"
 	"errors"
-	"time"
 
+	"github.com/arvinpaundra/sso/internal/domain/clock"
 	"github.com/arvinpaundra/sso/internal/domain/identity"
 )
 
@@ -19,20 +19,20 @@ type SignInWithPassword struct {
 	accounts identity.AccountReader
 	failures identity.SignInFailureStore
 	hasher   identity.PasswordHasher
-	now      func() time.Time
+	clock    clock.Clock
 }
 
 func NewSignInWithPassword(
 	accounts identity.AccountReader,
 	failures identity.SignInFailureStore,
 	hasher identity.PasswordHasher,
-	now func() time.Time,
+	clock clock.Clock,
 ) *SignInWithPassword {
 	return &SignInWithPassword{
 		accounts: accounts,
 		failures: failures,
 		hasher:   hasher,
-		now:      now,
+		clock:    clock,
 	}
 }
 
