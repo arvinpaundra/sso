@@ -45,21 +45,22 @@ body {
   min-height: 100vh;
 }
 
-.pg *,
-.pg *::before,
-.pg *::after {
+/* `:where` keeps these at zero specificity, so a button's own colour (`.btn-primary`) wins. */
+:where(.pg) *,
+:where(.pg) *::before,
+:where(.pg) *::after {
   box-sizing: border-box;
 }
 
-.pg :is(h1, h2, p) {
+:where(.pg) :is(h1, h2, p) {
   margin: 0;
 }
 
-.pg a {
+:where(.pg) a {
   color: inherit;
 }
 
-.pg :is(button, input) {
+:where(.pg) :is(button, input) {
   font: inherit;
   color: inherit;
 }
@@ -148,6 +149,11 @@ body {
 
 .auth-logo {
   display: none;
+  justify-self: start;
+}
+
+.auth-logo img {
+  display: block;
 }
 
 .solo .auth-logo {
@@ -445,8 +451,14 @@ button.back:hover {
 
 /* Phone: the art panel goes; the logo moves into the form */
 @media (max-width: 760px) {
+  /* minmax(0, 1fr) keeps the column at the viewport width, so the form can't push it wider. */
   .auth {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .auth-form,
+  .auth-card {
+    min-width: 0;
   }
 
   .auth-art {
