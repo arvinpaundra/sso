@@ -8,10 +8,11 @@ import (
 )
 
 var (
-	ErrAuthRequestNotFound = errors.New("auth request not found")
-	ErrClientNotFound      = errors.New("client not found")
-	ErrBadClientSecret     = errors.New("client secret does not match")
-	ErrAccountNotFound     = errors.New("account not found")
+	ErrAuthRequestNotFound       = errors.New("auth request not found")
+	ErrAuthorizationCodeNotFound = errors.New("authorization code not found or already used")
+	ErrClientNotFound            = errors.New("client not found")
+	ErrBadClientSecret           = errors.New("client secret does not match")
+	ErrAccountNotFound           = errors.New("account not found")
 )
 
 // Lifetimes.
@@ -43,11 +44,17 @@ type AuthRequest struct {
 	ExpiresAt           time.Time
 }
 
+// Expired reports whether the Auth Request has passed its lifetime at now.
+func (r *AuthRequest) Expired(now time.Time) bool {
+	return !now.Before(r.ExpiresAt)
+}
+
 type AuthRequestReader interface {
 	FindByID(ctx context.Context, id string) (*AuthRequest, error)
 }
 
 type AuthRequestWriter interface {
+	Create(ctx context.Context, r *AuthRequest) error
 	Complete(ctx context.Context, id string, accountID, sessionID int64, at time.Time) error
 }
 
