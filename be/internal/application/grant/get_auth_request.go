@@ -3,7 +3,6 @@ package grant
 
 import (
 	"context"
-	"errors"
 
 	"github.com/arvinpaundra/sso/internal/domain/clock"
 	"github.com/arvinpaundra/sso/internal/domain/grant"
@@ -32,5 +31,20 @@ func NewGetAuthRequest(requests grant.AuthRequestReader, clock clock.Clock) *Get
 }
 
 func (u *GetAuthRequest) Execute(ctx context.Context, id string) (AuthRequestView, error) {
-	return AuthRequestView{}, errors.New("not implemented: FR1-T4")
+	req, err := u.requests.FindByID(ctx, id)
+	if err != nil {
+		return AuthRequestView{}, err
+	}
+
+	if req.Expired(u.clock.Now()) {
+		return AuthRequestView{}, grant.ErrAuthRequestNotFound
+	}
+
+	return AuthRequestView{
+		ID:        req.ID,
+		ClientID:  req.ClientID,
+		Prompt:    req.Prompt,
+		LoginHint: req.LoginHint,
+		Done:      req.Done,
+	}, nil
 }

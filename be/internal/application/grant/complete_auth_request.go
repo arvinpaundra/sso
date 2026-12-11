@@ -2,7 +2,6 @@ package grant
 
 import (
 	"context"
-	"errors"
 
 	"github.com/arvinpaundra/sso/internal/domain/clock"
 	"github.com/arvinpaundra/sso/internal/domain/grant"
@@ -30,5 +29,16 @@ func NewCompleteAuthRequest(reader grant.AuthRequestReader, writer grant.AuthReq
 }
 
 func (u *CompleteAuthRequest) Execute(ctx context.Context, input CompleteAuthRequestInput) error {
-	return errors.New("not implemented: FR1-T4")
+	now := u.clock.Now()
+
+	req, err := u.reader.FindByID(ctx, input.AuthRequestID)
+	if err != nil {
+		return err
+	}
+
+	if req.Expired(now) {
+		return grant.ErrAuthRequestNotFound
+	}
+
+	return u.writer.Complete(ctx, input.AuthRequestID, input.AccountID, input.SessionID, now)
 }
