@@ -2,7 +2,6 @@ package client
 
 import (
 	"context"
-	"errors"
 
 	"github.com/arvinpaundra/sso/internal/domain/client"
 )
@@ -22,5 +21,14 @@ func NewAuthenticateClient(clients client.ClientReader) *AuthenticateClient {
 }
 
 func (u *AuthenticateClient) Execute(ctx context.Context, input AuthenticateClientInput) (ClientView, error) {
-	return ClientView{}, errors.New("not implemented: FR1-T3")
+	found, err := u.clients.FindByClientID(ctx, input.ClientID)
+	if err != nil {
+		return ClientView{}, err
+	}
+
+	if !found.SecretMatches(input.Secret) {
+		return ClientView{}, client.ErrBadClientSecret
+	}
+
+	return viewOf(found), nil
 }

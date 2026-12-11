@@ -2,7 +2,6 @@ package client
 
 import (
 	"context"
-	"errors"
 
 	"github.com/arvinpaundra/sso/internal/domain/client"
 	"github.com/arvinpaundra/sso/internal/domain/clock"
@@ -27,5 +26,7 @@ func NewRecordConnection(connections client.ConnectionWriter, clock clock.Clock)
 }
 
 func (u *RecordConnection) Execute(ctx context.Context, input RecordConnectionInput) error {
-	return errors.New("not implemented: FR1-T3")
+	now := u.clock.Now()
+
+	return u.connections.Record(ctx, input.AccountID, input.ClientID, now)
 }

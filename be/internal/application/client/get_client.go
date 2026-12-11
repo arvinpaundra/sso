@@ -2,7 +2,6 @@ package client
 
 import (
 	"context"
-	"errors"
 
 	"github.com/arvinpaundra/sso/internal/domain/client"
 )
@@ -17,5 +16,10 @@ func NewGetClient(clients client.ClientReader) *GetClient {
 }
 
 func (u *GetClient) Execute(ctx context.Context, id int64) (ClientView, error) {
-	return ClientView{}, errors.New("not implemented: FR1-T3")
+	found, err := u.clients.FindByID(ctx, id)
+	if err != nil {
+		return ClientView{}, err
+	}
+
+	return viewOf(found), nil
 }

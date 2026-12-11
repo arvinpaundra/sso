@@ -3,7 +3,11 @@ package client
 
 import (
 	"context"
+	"crypto/sha256"
+	"crypto/subtle"
+	"encoding/hex"
 	"errors"
+	"slices"
 	"time"
 )
 
@@ -21,6 +25,21 @@ type Client struct {
 	LogoURL      string
 	SecretHash   string
 	RedirectURIs []string
+}
+
+// HasRedirectURI reports whether uri is one of the registered redirect URIs.
+// The comparison is exact: a different scheme, case, path, slash or query is a different URI.
+func (c *Client) HasRedirectURI(uri string) bool {
+	return slices.Contains(c.RedirectURIs, uri)
+}
+
+// SecretMatches reports whether secret is the Client's secret.
+// It hashes the secret and compares the hashes in constant time, so the stored hash never authenticates by itself.
+func (c *Client) SecretMatches(secret string) bool {
+	sum := sha256.Sum256([]byte(secret))
+	given := hex.EncodeToString(sum[:])
+
+	return subtle.ConstantTimeCompare([]byte(given), []byte(c.SecretHash)) == 1
 }
 
 // ClientReader finds live Clients; each method returns ErrClientNotFound when there is none.
