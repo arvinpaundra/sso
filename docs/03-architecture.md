@@ -19,7 +19,7 @@ sso/
 └── docs/                      # specs; docs/agents/ for the loop
 ```
 
-Bun is only needed to run the workflow scripts; the service has no JavaScript.
+Bun is only needed to run the workflow scripts. The pages carry one small first-party script for busy states and resend countdowns (ADR 14); they work without it.
 
 ## Bounded contexts
 
