@@ -142,7 +142,9 @@ func TestCodeFlow(t *testing.T) {
 	code := f.code(t)
 
 	var stored []byte
-	mustScan(t, f.db, &stored, `SELECT code_hash FROM authorization_codes`)
+	if err := f.db.Raw(`SELECT code_hash FROM authorization_codes`).Row().Scan(&stored); err != nil {
+		t.Fatal(err)
+	}
 	sum := sha256.Sum256([]byte(code))
 	if string(stored) != string(sum[:]) {
 		t.Errorf("authorization_codes.code_hash is not the SHA-256 of the code")
