@@ -6,8 +6,8 @@ How the decision thread turns a feature into merged code with cheap implementer 
 
 | Role | Model | Owns |
 |---|---|---|
-| Product | the session's model, in a **fresh session per goal** | what to build, why, and what the user sees: `docs/01-functional-requirements.md` (goal, behaviour, acceptance criteria, priority) and its UI design `docs/design/fr-<id>.html` (screens, states, copy). Never the how |
-| Decision thread (architect) | the session's model, in a **fresh session per feature** | how to build it: decisions, the rest of `docs/`, `migrations/`, task issues, locked tests and stubs, `scripts/`, `.golangci.yml`, `.claude/`. Never rewrites an FR or its design |
+| Product | the session's model, in a **fresh session per goal** | what to build, why, and what the user sees: `docs/01-functional-requirements.md` (goal, behaviour, acceptance criteria, priority) with each screen's states and copy written into the FR, and the base design `docs/design/base.html`. Per-FR designs are throwaway and never committed. Never the how |
+| Decision thread (architect) | the session's model, in a **fresh session per feature** | how to build it: decisions, the rest of `docs/`, `migrations/`, task issues, locked tests and stubs, `scripts/`, `.golangci.yml`, `.claude/`. Never rewrites an FR or the base design |
 | Dispatcher | **no agent**: `scripts/dispatch.ts` | worktrees, sessions, replies, repair rounds |
 | Implementer | Haiku, a **fresh headless session per task** (`.claude/agents/implementer.md`) | the files in its task's `allow` list |
 | Repairer | a **fresh headless session per finding** (`.claude/agents/repairer.md`); rounds 1–2 Haiku, 3 Sonnet, 4 Opus, then the owner | the same files, on the same branch |
@@ -19,7 +19,7 @@ Implementers and repairers are not subagents: each is a `claude -p` session with
 ## Loop
 
 ```
-0. product    → `/feature FR-<id>`: the FR with its acceptance criteria and, for a UI change, its design, approved by the owner and merged; the handoff to the architect
+0. product    → `/feature FR-<id>`: the FR with its acceptance criteria and, for a UI change, its screens and copy, approved by the owner and merged; the handoff to the architect
 1. decision   → ADR / spec change committed to master
 2. split      → every acceptance criterion maps to a locked test; cohesive tasks: one per bounded context (e.g. session, grant), with disjoint `allow` lists;
                 no task's tests may need another task's code
@@ -91,7 +91,7 @@ Repair rounds count per PR in `/tmp/dispatch/<fr>/rounds.json`: rounds 1–2 run
 1. CI `verify` is green on the PR and ran the path guard (the PR is linked to its task issue).
 2. The locked tests are unchanged, and behaviour the worker added has its own test.
 3. No `not implemented: <TASK>` stub is left in the task's files.
-4. **UI tasks:** the issue names the screenshots. On the PR's branch the decision thread captures those pages, compares each with the FR's design, and sends every mismatch back to the worker before the owner sees the PR. Then it gives the owner the screenshots.
+4. **UI tasks:** the issue names the screenshots. On the PR's branch the decision thread captures those pages, compares each with the FR's screens and the base design, and sends every mismatch back to the worker before the owner sees the PR. Then it gives the owner the screenshots.
 
 ## Merging and branches
 
