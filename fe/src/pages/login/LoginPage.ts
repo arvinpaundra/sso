@@ -12,7 +12,7 @@ import { Html } from "@effect/ui/html"
 import { Effect, Option, Redacted, Schema } from "effect"
 import { brandFor } from "../../brands.ts"
 import { SsoClient } from "../../api/SsoClient.ts"
-import { SplitLayout, SoloLayout, Reference } from "../../components/Layouts.ts"
+import { GoogleMark, SplitLayout, SoloLayout, Reference } from "../../components/Layouts.ts"
 import { Navigation } from "../../navigation/Navigation.ts"
 import { withQuery } from "../../navigation/AppNavigation.ts"
 
@@ -284,7 +284,7 @@ export const LoginPageNoDeps = Html.component({
             .attr("type", "button")
             .class("gbtn")
             .on("click", LoginMessage.ClickedContinueWithGoogle())
-            .children("Continue with Google"),
+            .children(GoogleMark(h), "Continue with Google"),
         h.p.class("alt").children(
           "New here? ",
           h.a.attr("href", withQuery("/sign-up", query)).children("Create an account")
