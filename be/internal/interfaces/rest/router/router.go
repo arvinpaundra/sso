@@ -14,7 +14,7 @@ type route struct {
 	handler http.HandlerFunc
 }
 
-// Every route here is a row in docs/07-api.md.
+// The route test pins this table, so a route is never added or dropped by accident.
 var routes = []route{
 	{"GET /healthz", handler.Healthz},
 }

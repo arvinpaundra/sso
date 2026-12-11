@@ -5,9 +5,9 @@ import { Effect, Schema } from "effect"
 const param = Schema.String.pipe(Schema.withDecodingDefaultKey(Effect.succeed("")))
 
 /**
- * Go sends the Person to `/login?auth_request_id=<id>&client_id=<client_id>` (ADR 28),
- * to `/google?…` after a Google sign-in that didn't finish (ADR 29),
- * and to `/invalid-link?reference=<code>` for an unknown app or return address (ADR 18).
+ * Go sends the Person to `/login?auth_request_id=<id>&client_id=<client_id>`,
+ * to `/google?…` after a Google sign-in that didn't finish,
+ * and to `/invalid-link?reference=<code>` for an unknown app or return address.
  */
 export const AppRoute = Route.union({
   Home: Route.make("/"),

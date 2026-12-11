@@ -17,7 +17,7 @@ If the spec or a locked test looks wrong, **stop and report it**. `docs/01-funct
 ## Code and commits
 
 - Write for the reviewer: a blank line between logical steps, one statement per line, and long argument lists, literals, chains and conditions broken across lines.
-- Comments follow normal Go practice: doc comments where a name is not enough, and why, never what.
+- Comments follow normal Go practice: doc comments where a name is not enough, and why, never what. Never cite ADRs, FRs, tasks or `docs/` in code: say the reason itself (`bun run lint` refuses it).
 - Commit message: the header only, `type(scope): subject`. One logical change per commit. No attribution.
 - Never `--no-verify`, never plain `--force`, never push to `master`, never merge, never edit an issue, never commit `.env` or secrets. `.claude/hooks/guard.ts` refuses these; if it blocks you, report it.
 

@@ -14,7 +14,7 @@ var (
 	ErrAccountNotFound     = errors.New("account not found")
 )
 
-// Lifetimes (ADR 13).
+// Lifetimes.
 const (
 	AuthRequestLifetime = 30 * time.Minute
 	CodeLifetime        = 60 * time.Second

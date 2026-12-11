@@ -13,7 +13,7 @@ var (
 	ErrBadClientSecret       = errors.New("client secret does not match")
 )
 
-// Client is a registered app. SecretHash is the hex SHA-256 of its secret (ADR 17).
+// Client is a registered app. SecretHash is the hex SHA-256 of its secret.
 type Client struct {
 	ID           int64
 	ClientID     string

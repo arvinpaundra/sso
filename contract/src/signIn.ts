@@ -43,7 +43,7 @@ export const Account = Schema.Struct({
 })
 export type Account = typeof Account.Type
 
-/** What a Google sign-in ended with, saved on the Auth Request (ADR 29). */
+/** What a Google sign-in ended with, saved on the Auth Request. */
 export const GoogleOutcome = Schema.Union([
   Schema.TaggedStruct("Cancelled", {}),
   Schema.TaggedStruct("EmailHasPassword", { email: Schema.String }),

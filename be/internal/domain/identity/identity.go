@@ -16,7 +16,7 @@ var (
 	ErrEmailHasPasswordAccount = errors.New("email belongs to an account that signs in with a password")
 )
 
-// Lockout policy (ADR 16).
+// Lockout policy.
 const (
 	MaxSignInFailures = 5
 	LockoutWindow     = 15 * time.Minute

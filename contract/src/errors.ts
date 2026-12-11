@@ -7,12 +7,12 @@ import { Schema } from "effect"
  */
 const fields = { message: Schema.String }
 
-/** Wrong email or password, an email with no Account, or an Account with no password: one answer for all (FR-1). */
+/** Wrong email or password, an email with no Account, or an Account with no password: one answer for all, so it reveals nothing. */
 export class InvalidCredentials extends Schema.TaggedError<InvalidCredentials>()(
   "InvalidCredentials", fields, { httpApiStatus: 401 }
 ) {}
 
-/** 5 wrong passwords for the email within 15 minutes (ADR 16). */
+/** 5 wrong passwords for the email within 15 minutes. */
 export class TooManyAttempts extends Schema.TaggedError<TooManyAttempts>()(
   "TooManyAttempts", fields, { httpApiStatus: 429 }
 ) {}

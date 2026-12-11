@@ -1,6 +1,6 @@
--- FR-1: accounts and identities, clients and connections, SSO Sessions, auth requests and codes, sign-in failures.
+-- Accounts and identities, clients and connections, SSO Sessions, auth requests and codes, sign-in failures.
 -- Only hashes of session IDs, codes and client secrets are stored.
--- Nothing is deleted (ADR 21): rows end with deleted_at, or with their own end column (revoked_at, used_at, cleared_at).
+-- Nothing is deleted: rows end with deleted_at, or with their own end column (revoked_at, used_at, cleared_at).
 -- Foreign keys never cascade. Unique indexes skip deleted rows.
 
 CREATE TABLE accounts (

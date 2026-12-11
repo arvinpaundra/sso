@@ -14,7 +14,7 @@ type SignInWithPasswordInput struct {
 	Password string
 }
 
-// SignInWithPassword checks an email and password, with the lockout of ADR 16.
+// SignInWithPassword checks an email and password, and refuses it while the email is locked out.
 type SignInWithPassword struct {
 	accounts identity.AccountReader
 	failures identity.SignInFailureStore

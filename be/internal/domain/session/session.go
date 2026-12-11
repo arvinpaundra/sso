@@ -10,7 +10,7 @@ import (
 // ErrSessionNotFound means no live SSO Session: unknown, revoked or expired.
 var ErrSessionNotFound = errors.New("sso session not found")
 
-// Lifetimes (ADR 12).
+// Lifetimes.
 const (
 	IdleLimit     = 7 * 24 * time.Hour
 	AbsoluteLimit = 30 * 24 * time.Hour

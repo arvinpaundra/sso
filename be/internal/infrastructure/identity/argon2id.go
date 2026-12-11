@@ -6,7 +6,7 @@ import (
 	"golang.org/x/crypto/argon2"
 )
 
-// Argon2idHasher implements identity.PasswordHasher (ADR 16).
+// Argon2idHasher implements identity.PasswordHasher.
 type Argon2idHasher struct{}
 
 func NewArgon2idHasher() *Argon2idHasher {

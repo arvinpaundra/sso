@@ -1,6 +1,6 @@
 import { defineConfig } from "vite"
 
-/** Locally Vite stands in for the Pages Function (ADR 25): the allow-list goes to Go on :8000. */
+/** Locally Vite stands in for the Pages Function: the allow-list goes to Go on :8000. */
 const go = "http://localhost:8000"
 
 export default defineConfig({

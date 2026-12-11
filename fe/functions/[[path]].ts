@@ -1,5 +1,5 @@
 /**
- * The origin proxy (ADR 25). `_routes.json` sends only the allow-list here; this checks it again.
+ * The proxy to the Go origin. `_routes.json` sends only the allow-list here; this checks it again.
  * Runs only on Cloudflare Pages.
  */
 export interface Env {

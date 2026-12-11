@@ -8,7 +8,7 @@ import (
 	"github.com/arvinpaundra/sso/internal/domain/session"
 )
 
-// RecordClientSignIn extends a live SSO Session's idle limit when a Client signs the Person in (ADR 12).
+// RecordClientSignIn extends a live SSO Session's idle limit when a Client signs the Person in.
 type RecordClientSignIn struct {
 	reader session.SessionReader
 	writer session.SessionWriter

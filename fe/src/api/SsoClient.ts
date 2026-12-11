@@ -16,7 +16,7 @@ import { Context, Effect, Layer } from "effect"
 import { HttpApiClient } from "effect/http-api"
 
 /**
- * The app's only way to call Go (ADR 24). Tests provide a fake with `Layer.succeed(SsoClient)(…)`.
+ * The app's only way to call Go. Tests provide a fake with `Layer.succeed(SsoClient)(…)`.
  * A failure the contract doesn't name (network, a 400) arrives as a defect.
  */
 export class SsoClient extends Context.Service<SsoClient, {

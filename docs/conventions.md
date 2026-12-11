@@ -82,7 +82,7 @@ Bounded contexts: `identity`, `session`, `client`, `grant`. A folder is created 
 
 ## Comments
 
-Normal Go practice: doc comments where a name is not enough, and comments that say why. Never comments that repeat the code.
+Normal Go practice: doc comments where a name is not enough, and comments that say why. Never comments that repeat the code. Never cite an ADR, an FR, a task or a path in `docs/`, in Go, TypeScript or SQL: write the reason itself, since docs cite code and not the other way round. The ast-grep rules in `lint/references.yml` refuse it in Go and TypeScript.
 
 ## Contract and app (TypeScript)
 

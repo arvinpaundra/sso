@@ -7,7 +7,7 @@ const AppProps = Schema.Struct({ route: AppRoute })
 
 export const appProps = Effect.map(Router.currentRoute(AppRoute), (route) => ({ route }))
 
-/** The FR-1 screens: one page per route in `routes.ts`. */
+/** The sign-in screens: one page per route in `routes.ts`. */
 export const App = Html.component({
   name: "App",
   props: AppProps,
