@@ -328,7 +328,7 @@ export const SignUpPageNoDeps = Html.component({
               .attr("type", "submit")
               .class("btn btn-primary btn-busy")
               .disabled(true)
-              .children(h.span.class("spin"), "Creating account…")
+              .children("Creating account…")
             : h.button.attr("type", "submit").class("btn btn-primary").children("Create account")
         ),
         h.div.class("or").children("or"),
