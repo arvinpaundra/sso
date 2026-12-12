@@ -15,12 +15,15 @@ const fakeClient = (service: Partial<SsoClient["Service"]>) =>
       signIn: () => Effect.die("signIn not expected"),
       me: Effect.fail(new NotSignedIn({ message: "not signed in" })),
       googleOutcome: () => Effect.die("googleOutcome not expected"),
+      signUp: () => Effect.die("signUp not expected"),
+      confirmEmail: () => Effect.die("confirmEmail not expected"),
+      sendLink: () => Effect.die("sendLink not expected"),
       ...service
     })
   )
 
 const fakeNavigation = Layer.succeed(Navigation)(
-  Navigation.of({ assign: () => Effect.void })
+  Navigation.of({ assign: () => Effect.void, takeFragment: Effect.succeed("") })
 )
 
 const AppTest = (url: string, client: Partial<SsoClient["Service"]> = {}) =>

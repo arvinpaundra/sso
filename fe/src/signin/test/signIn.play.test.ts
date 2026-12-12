@@ -23,13 +23,19 @@ const fakeClient = (service: Partial<SsoClient["Service"]>) =>
       },
       me: Effect.fail(new NotSignedIn({ message: "not signed in" })),
       googleOutcome: () => Effect.die("googleOutcome not expected"),
+      signUp: () => Effect.die("signUp not expected"),
+      confirmEmail: () => Effect.die("confirmEmail not expected"),
+      sendLink: () => Effect.die("sendLink not expected"),
       ...service
     })
   })
 
 const fakeNavigation = Layer.sync(Navigation, () => {
   assigned = []
-  return Navigation.of({ assign: (url) => Effect.sync(() => void assigned.push(url)) })
+  return Navigation.of({
+    assign: (url) => Effect.sync(() => void assigned.push(url)),
+    takeFragment: Effect.succeed("")
+  })
 })
 
 const AppTest = (url: string, client: Partial<SsoClient["Service"]> = {}) =>
