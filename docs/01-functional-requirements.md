@@ -75,6 +75,7 @@ A Person signing out of one of our apps expects to be signed out of all of them,
 - When it doesn't, the Person confirms on a page that shows the Account first; **Cancel** keeps them signed in.
 - When no registered address is given, the Person sees "You're signed out".
 - Signing out in one browser leaves the Person's other browsers and devices signed in.
+- When signing out fails, the Person is told so and can try again from the same page. Trying again never asks for a confirmation they already gave, and never signs out a Person who still has to confirm.
 - **Won't:** signing out of a single Client only (each Client does that itself); signing out other devices; signing the Person out of Google.
 
 **Screens** (single column)
@@ -82,6 +83,9 @@ A Person signing out of one of our apps expects to be signed out of all of them,
 - Confirm, pressed: **Sign out** reads "Signing out…" with a spinner; both buttons are inactive.
 - **Signed out**: "You're signed out" and "You've been signed out of every app in this browser."; **Sign in again** (secondary), which opens the sign-in page with no Client. Also shown when a sign-out link is opened while already signed out.
 - **Page expired**: "This page has expired" and "For your security, sign-out pages expire after a while. You're still signed in."; **Sign out**, which shows a fresh confirmation.
+- **Sign-out failed**: "Something went wrong" and "We couldn't finish signing you out. Please try again in a minute."; **Try again**; "Reference: <code>", left out when there is no code. Shown when **Sign out** fails on the confirmation or on "You're signed in" (no logo there), when the Account can't be loaded for the confirmation, and when a Client's sign-out request fails before any page is shown.
+- Sign-out failed, **Try again** pressed after **Sign out** failed: the page stays, and the button reads "Signing out…" with a spinner and is inactive. If it fails again, the button is active again and the reference is the new one.
+- Sign-out failed, **Try again** pressed in the other two cases: the confirmation is loaded again, or the Client's sign-out request is repeated as it was sent.
 
 **Acceptance**
 - A Client sending a signed-in Person to sign out, naming the Person, ends the sign-in with no page shown and returns the browser to the Client's registered post-sign-out address.
@@ -92,6 +96,12 @@ A Person signing out of one of our apps expects to be signed out of all of them,
 - **Sign out** on the "You're signed in" page signs out with no confirmation and shows "You're signed out".
 - Signing out in one browser leaves a sign-in in another browser working.
 - A confirmation page submitted after it expired shows "This page has expired" and the Person stays signed in.
+- A **Sign out** that fails, on the confirmation or on "You're signed in", shows "Something went wrong", **Try again** and the reference code.
+- **Try again** after a failed **Sign out** signs out with no second confirmation, and the Person ends up where the first attempt would have taken them.
+- While that runs, the button reads "Signing out…" and is inactive; a second failure shows **Try again** with the new reference code.
+- **Try again** after the confirmation expired shows "This page has expired"; after the sign-in already ended, it shows "You're signed out".
+- When the Account can't be loaded for the confirmation, **Try again** shows "Sign out of every app?" once it can, and the Person stays signed in until they press **Sign out**.
+- A Client's sign-out request that fails before any page is shown shows "Something went wrong" with that Client's logo, **Try again** and the reference code, never raw error data. **Try again** then does what the request would have done: with the Person named, it signs them out and returns them to the Client's registered address; otherwise it shows "Sign out of every app?".
 
 ## FR-3 Create an account with email (M)
 
