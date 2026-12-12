@@ -10,12 +10,16 @@ Idioms workers had to discover, added by the decision thread after each feature 
 
 ## Tests
 
+- End-to-end HTTP tests use `internal/app/apptest`: `apptest.New(t)` starts the whole server, and its `Browser` keeps cookies, sends the proxy's secret and never follows redirects. Seed with its helpers (`SeedPasswordAccount`, `SeedSession`, …), not through another task's endpoints.
+- `apptest` shares one database per test binary and empties it in each `New`. Don't create a database per subtest: dozens of them crash Postgres when packages run in parallel.
+
 - HTTP: `httptest.NewRequest` + `httptest.NewRecorder`.
 - Tests live in the package's `test/` folder (package `test`) and see only exported names; export a small accessor (like `router.Patterns`) rather than test from inside the package.
 
 ## GORM
 
 - `db.Raw(...).Scan(&b)` can't read a Postgres `bytea` into a `[]byte`; use `db.Raw(...).Row().Scan(&b)`.
+- A `[]byte` argument to `db.Raw` or `db.Exec` is expanded like a slice into several values. Pass bytes as hex: `decode(?, 'hex')` with `hex.EncodeToString(b)`.
 
 ## golang.org/x/crypto/bcrypt
 
