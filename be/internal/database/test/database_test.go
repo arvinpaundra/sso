@@ -19,6 +19,7 @@ var schemaTables = []string{
 	"email_confirmations",
 	"identities",
 	"logout_deliveries",
+	"password_resets",
 	"session_clients",
 	"sessions",
 	"sign_in_failures",
