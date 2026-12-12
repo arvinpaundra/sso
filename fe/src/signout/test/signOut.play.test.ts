@@ -29,6 +29,9 @@ const fakeClient = (service: Partial<SsoClient["Service"]>) =>
         signOuts.push(request)
         return Effect.succeed({ redirect: "/signed-out" })
       },
+      sendResetLink: () => Effect.die("sendResetLink not expected"),
+      checkResetLink: () => Effect.die("checkResetLink not expected"),
+      resetPassword: () => Effect.die("resetPassword not expected"),
       ...service
     } as SsoClient["Service"])
   })

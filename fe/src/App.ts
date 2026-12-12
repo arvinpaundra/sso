@@ -7,6 +7,8 @@ import { ErrorPage } from "./pages/error/ErrorPage.ts"
 import { GooglePage } from "./pages/google/GooglePage.ts"
 import { InvalidLinkPage } from "./pages/invalid-link/InvalidLinkPage.ts"
 import { LoginPage } from "./pages/login/LoginPage.ts"
+import { NewPasswordPage } from "./pages/new-password/NewPasswordPage.ts"
+import { ResetPasswordPage } from "./pages/reset-password/ResetPasswordPage.ts"
 import { SignUpPage } from "./pages/sign-up/SignUpPage.ts"
 import { SignedOutPage } from "./pages/signout/SignedOutPage.ts"
 import { SignOutPage } from "./pages/signout/SignOutPage.ts"
@@ -65,6 +67,23 @@ export const App = Html.component({
             }
           }),
         ConfirmEmail: () => ConfirmEmailPage(h, { key: "confirm-email" }),
+        ResetPassword: (route) =>
+          ResetPasswordPage(h, {
+            key: "reset-password",
+            props: {
+              authRequestId: route.search.auth_request_id,
+              clientId: route.search.client_id,
+              email: route.search.email
+            }
+          }),
+        NewPassword: (route) =>
+          NewPasswordPage(h, {
+            key: "new-password",
+            props: {
+              authRequestId: route.search.auth_request_id,
+              clientId: route.search.client_id
+            }
+          }),
         InvalidLink: (route) =>
           InvalidLinkPage(h, {
             key: "invalid-link",

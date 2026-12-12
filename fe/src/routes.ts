@@ -10,7 +10,8 @@ const param = Schema.String.pipe(Schema.withDecodingDefaultKey(Effect.succeed(""
  * to `/invalid-link?reference=<code>` for an unknown app or return address,
  * to `/sign-out?sign_out_request_id=<id>&client_id=<client_id>` for a sign-out to confirm,
  * and to `/signed-out?client_id=<client_id>` once signed out.
- * Confirmation emails link to `/confirm-email#<token>`.
+ * Confirmation emails link to `/confirm-email#<token>`, and reset emails to
+ * `/new-password?auth_request_id=<id>&client_id=<client_id>#<token>`.
  */
 export const AppRoute = Route.union({
   Home: Route.make("/"),
@@ -35,6 +36,19 @@ export const AppRoute = Route.union({
     }
   }),
   ConfirmEmail: Route.make("/confirm-email"),
+  ResetPassword: Route.make("/reset-password", {
+    search: {
+      auth_request_id: param,
+      client_id: param,
+      email: param
+    }
+  }),
+  NewPassword: Route.make("/new-password", {
+    search: {
+      auth_request_id: param,
+      client_id: param
+    }
+  }),
   InvalidLink: Route.make("/invalid-link", { search: { reference: param } }),
   SignOut: Route.make("/sign-out", {
     search: {

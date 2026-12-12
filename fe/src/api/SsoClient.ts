@@ -8,8 +8,13 @@ import {
   type EmailNotConfirmed,
   type GoogleOutcome,
   type InvalidCredentials,
+  type CheckResetLinkRequest,
   type NotFound,
   type NotSignedIn,
+  type ResetLink,
+  type ResetLinkExpired,
+  type ResetPasswordRequest,
+  type SendResetLinkRequest,
   type SignedIn,
   type SignedOut,
   type SignInRequest,
@@ -46,6 +51,9 @@ export class SsoClient extends Context.Service<SsoClient, {
   signUp(request: SignUpRequest): Effect.Effect<LinkSent, Unexpected>
   confirmEmail(token: string): Effect.Effect<SignedIn, LinkExpired | Unexpected>
   sendLink(request: SendLinkRequest): Effect.Effect<LinkSent, Unexpected>
+  sendResetLink(request: SendResetLinkRequest): Effect.Effect<LinkSent, Unexpected>
+  checkResetLink(request: CheckResetLinkRequest): Effect.Effect<ResetLink, ResetLinkExpired | Unexpected>
+  resetPassword(request: ResetPasswordRequest): Effect.Effect<SignedIn, ResetLinkExpired | Unexpected>
 }>()("sso/SsoClient") {
   static readonly layerHttp = Layer.effect(
     SsoClient,
@@ -62,7 +70,10 @@ export class SsoClient extends Context.Service<SsoClient, {
         signOut: (payload) => client.signOut.signOut({ payload }).pipe(unexpectedUnlessNamed),
         signUp: (payload) => client.signUp.signUp({ payload }).pipe(unexpectedUnlessNamed),
         confirmEmail: (token) => client.signUp.confirmEmail({ payload: { token } }).pipe(unexpectedUnlessNamed),
-        sendLink: (payload) => client.signUp.sendLink({ payload }).pipe(unexpectedUnlessNamed)
+        sendLink: (payload) => client.signUp.sendLink({ payload }).pipe(unexpectedUnlessNamed),
+        sendResetLink: (payload) => client.resetPassword.sendResetLink({ payload }).pipe(unexpectedUnlessNamed),
+        checkResetLink: (payload) => client.resetPassword.checkResetLink({ payload }).pipe(unexpectedUnlessNamed),
+        resetPassword: (payload) => client.resetPassword.resetPassword({ payload }).pipe(unexpectedUnlessNamed)
       })
     })
   )
