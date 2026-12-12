@@ -15,8 +15,18 @@ import {
   type TooManyAttempts,
   type Unexpected
 } from "@sso/contract"
-import { Context, Effect, Layer } from "effect"
+import { Context, Effect, Layer, Schema } from "effect"
+import { HttpClientError } from "effect/http"
 import { HttpApiClient } from "effect/http-api"
+
+/** Keeps the errors the contract names, for the pages to show; a broken connection or answer is a defect. */
+const dieUnlessNamed = <A, E, R>(
+  call: Effect.Effect<A, E | HttpClientError.HttpClientError | Schema.SchemaError, R>
+): Effect.Effect<A, E, R> =>
+  Effect.catch(call, (error) =>
+    HttpClientError.isHttpClientError(error) || Schema.isSchemaError(error)
+      ? Effect.die(error)
+      : Effect.fail(error))
 
 /**
  * The app's only way to call Go. Tests provide a fake with `Layer.succeed(SsoClient)(…)`.
@@ -36,13 +46,13 @@ export class SsoClient extends Context.Service<SsoClient, {
       const client = yield* HttpApiClient.make(SsoApi)
 
       return SsoClient.of({
-        signIn: (payload) => client.signIn.signIn({ payload }).pipe(Effect.orDie),
-        me: client.signIn.me().pipe(Effect.orDie),
+        signIn: (payload) => client.signIn.signIn({ payload }).pipe(dieUnlessNamed),
+        me: client.signIn.me().pipe(dieUnlessNamed),
         // A sign-in opened directly has no Auth Request; Go then reads the outcome from its cookie.
         googleOutcome: (authRequestID) =>
           client.signIn.googleOutcome({ query: authRequestID === "" ? {} : { auth_request_id: authRequestID } })
-            .pipe(Effect.orDie),
-        signOut: (payload) => client.signOut.signOut({ payload }).pipe(Effect.orDie)
+            .pipe(dieUnlessNamed),
+        signOut: (payload) => client.signOut.signOut({ payload }).pipe(dieUnlessNamed)
       })
     })
   )
