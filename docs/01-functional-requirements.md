@@ -5,14 +5,14 @@ Priority uses MoSCoW: **M**ust, **S**hould, **C**ould, **W**on't. Requirement ID
 ## Actors
 
 - **Person**: anyone who uses one of our apps. They have at most one Account, and sign in to it with Google or with an email and password.
-- **Client**: one of our own (first-party) apps, on a subdomain of the same domain. It sends people to `auth.<domain>` to sign in and to sign out, and is registered with a name and a logo.
+- **Client**: one of our own (first-party) apps, on a subdomain of the same domain. It sends people to `sso.<domain>` to sign in and to sign out, and is registered with a name and a logo.
 - **Operator**: the team running the platform. They register Clients; there is no screen for this yet.
 
 ---
 
 ## FR-1 Sign in once, use every app (M)
 
-A Person who uses several of our apps needs one Account and one sign-in: they sign in once at `auth.<domain>`, with Google or with their email and password, and every other app then signs them in without asking again. Clients get a stable identity for that Person without handling sign-in themselves.
+A Person who uses several of our apps needs one Account and one sign-in: they sign in once at `sso.<domain>`, with Google or with their email and password, and every other app then signs them in without asking again. Clients get a stable identity for that Person without handling sign-in themselves.
 
 - When a Client sends a Person who isn't signed in, they see a sign-in page that names that Client, with an email and password form, then **Continue with Google** below it, a **Forgot password?** link (FR-4) and a **Create an account** link (FR-3).
 - The first time a Google login completes, it creates the Person's Account. The same Google login always reaches the same Account afterwards, even if its email address has changed at Google.
@@ -21,11 +21,11 @@ A Person who uses several of our apps needs one Account and one sign-in: they si
 - A wrong email or password gets one message, whether or not the email has an Account.
 - After 5 wrong passwords for one email within 15 minutes, password sign-in for that email is refused for 15 minutes. Google sign-in and resetting the password still work.
 - After signing in, the Person lands back on the Client they came from, signed in.
-- While signed in at `auth.<domain>`, any other Client signs them in with no page and no click.
+- While signed in at `sso.<domain>`, any other Client signs them in with no page and no click.
 - A Client can check whether the Person is signed in without showing any page. If they aren't, the Client is told so and nothing is shown.
 - Clients receive the Account's stable Subject (`acc_…`), the Person's name, email address and, when Google gave one, profile picture.
-- A sign-in at `auth.<domain>` lasts at most 30 days, and ends after 7 days in which no Client signed the Person in.
-- Opening `auth.<domain>` directly shows the sign-in page without a Client name, or, when signed in, which account is signed in with a **Sign out** button.
+- A sign-in at `sso.<domain>` lasts at most 30 days, and ends after 7 days in which no Client signed the Person in.
+- Opening `sso.<domain>` directly shows the sign-in page without a Client name, or, when signed in, which account is signed in with a **Sign out** button.
 - Every page shows the brand of the Client that sent the Person: its registered name and logo. A page no Client sent shows no brand: no logo, and "every app" instead of an app's name.
 - A request from an unregistered Client, or one asking to return the Person to an address the Client didn't register, shows an error page and never sends the Person anywhere.
 - **Won't:** providers other than Google; a consent screen; a list of connected apps, or revoking one app; changing name, email or password while signed in; deleting an Account; a screen to register Clients; switching between several Accounts in one browser; two-factor sign-in.
@@ -64,13 +64,13 @@ A Person who uses several of our apps needs one Account and one sign-in: they si
 - A Google login whose email isn't verified shows "We couldn't verify your email" and creates no Account.
 - An unregistered Client, or an unregistered return address, shows "This sign-in link isn't valid" with a reference code, and the browser is not redirected.
 - 7 days after the last Client sign-in, or 30 days after signing in whatever the use, the next Client sign-in shows the sign-in page.
-- Opening `auth.<domain>` while signed in shows "You're signed in" with the Account's name and email address.
+- Opening `sso.<domain>` while signed in shows "You're signed in" with the Account's name and email address.
 
 ## FR-2 Sign out everywhere (M)
 
 A Person signing out of one of our apps expects to be signed out of all of them, so that the next person using the same browser can't use their apps.
 
-- A Client can send the Person to sign out; the sign-in at `auth.<domain>` ends, and every Client the Person signed in to during that sign-in is told the Person signed out.
+- A Client can send the Person to sign out; the sign-in at `sso.<domain>` ends, and every Client the Person signed in to during that sign-in is told the Person signed out.
 - When the Client says which Person is signing out, there is no page: the Person goes straight to the address the Client registered for after sign-out.
 - When it doesn't, the Person confirms on a page that shows the Account first; **Cancel** keeps them signed in.
 - When no registered address is given, the Person sees "You're signed out".
