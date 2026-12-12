@@ -44,6 +44,9 @@ const fakeClient = (service: Partial<SsoClient["Service"]>) =>
         sentLinks.push(request)
         return Effect.succeed({ email: request.email.toLowerCase() })
       },
+      sendResetLink: () => Effect.die("sendResetLink not expected"),
+      checkResetLink: () => Effect.die("checkResetLink not expected"),
+      resetPassword: () => Effect.die("resetPassword not expected"),
       ...service
     })
   })

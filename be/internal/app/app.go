@@ -25,6 +25,7 @@ import (
 	infrasession "github.com/arvinpaundra/sso/internal/infrastructure/session"
 	"github.com/arvinpaundra/sso/internal/interfaces/rest/handler/authorize"
 	"github.com/arvinpaundra/sso/internal/interfaces/rest/handler/google"
+	"github.com/arvinpaundra/sso/internal/interfaces/rest/handler/reset"
 	"github.com/arvinpaundra/sso/internal/interfaces/rest/handler/signin"
 	"github.com/arvinpaundra/sso/internal/interfaces/rest/handler/signout"
 	"github.com/arvinpaundra/sso/internal/interfaces/rest/handler/signup"
@@ -60,6 +61,10 @@ type Deps struct {
 	// LogoutHTTP sends back-channel logout notices to the Clients; tests point it at a fake. Nil means a
 	// client with a short timeout.
 	LogoutHTTP *http.Client
+
+	// Background runs work that outlives its request; tests pass one they can wait for. Nil means a
+	// goroutine of its own.
+	Background func(work func())
 }
 
 // New returns the server's handler.
@@ -184,6 +189,11 @@ func New(deps Deps) (http.Handler, error) {
 		Logger:              deps.Logger,
 	})
 
+	resetPassword := reset.New(reset.Deps{
+		Background: newBackground(deps),
+		Logger:     deps.Logger,
+	})
+
 	deliverLogouts := appsession.NewDeliverLogouts(
 		infrasession.NewLogoutDeliveries(deps.DB),
 		oidc.NewLogoutNotifier(cfg.Issuer, cfg.SigningKey, newLogoutHTTP(deps), deps.Clock),
@@ -209,6 +219,9 @@ func New(deps Deps) (http.Handler, error) {
 			GoogleCallback: googleSignIn.Callback,
 			Logout:         signOut.Logout,
 			SignOut:        signOut.SignOut,
+			SendResetLink:  resetPassword.SendLink,
+			CheckResetLink: resetPassword.CheckLink,
+			ResetPassword:  resetPassword.ResetPassword,
 			Authorize:      authorizeGate,
 			Provider:       provider,
 		},
@@ -248,6 +261,26 @@ func newLogoutHTTP(deps Deps) *http.Client {
 		CheckRedirect: func(*http.Request, []*http.Request) error {
 			return http.ErrUseLastResponse
 		},
+	}
+}
+
+// newBackground returns deps.Background, or one that starts a goroutine. A panic there is logged: no
+// request's recovery covers it, and it would stop the whole server.
+func newBackground(deps Deps) func(work func()) {
+	if deps.Background != nil {
+		return deps.Background
+	}
+
+	return func(work func()) {
+		go func() {
+			defer func() {
+				if recovered := recover(); recovered != nil {
+					deps.Logger.Error("background work panicked", zap.Any("panic", recovered), zap.Stack("stack"))
+				}
+			}()
+
+			work()
+		}()
 	}
 }
 

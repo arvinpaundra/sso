@@ -125,8 +125,9 @@ type Server struct {
 	// Bare is Browser without the proxy's secret, as if the origin were called directly.
 	Bare *http.Client
 
-	server *httptest.Server
-	logs   *observer.ObservedLogs
+	background *sync.WaitGroup
+	server     *httptest.Server
+	logs       *observer.ObservedLogs
 }
 
 // New starts a Server with Voca registered.
@@ -155,6 +156,8 @@ func New(t *testing.T) *Server {
 	}))
 	t.Cleanup(server.Close)
 
+	background := &sync.WaitGroup{}
+
 	handler, err = app.New(app.Deps{
 		Context: t.Context(),
 		Config: config.Config{
@@ -171,6 +174,7 @@ func New(t *testing.T) *Server {
 		GoogleEndpoints: google.Endpoints(),
 		GoogleHTTP:      google.server.Client(),
 		LogoutHTTP:      backchannel.server.Client(),
+		Background:      background.Go,
 	})
 	if err != nil {
 		t.Fatalf("app.New error = %v", err)
@@ -184,14 +188,34 @@ func New(t *testing.T) *Server {
 		Mail:        mailbox,
 		SigningKey:  key,
 		Backchannel: backchannel,
+		background:  background,
 		server:      server,
 		logs:        logs,
 	}
+	t.Cleanup(func() { s.Settle(t) })
+
 	s.Browser = s.newBrowser(t, true)
 	s.Bare = s.newBrowser(t, false)
 	s.VocaID = s.SeedClient(t, VocaClientID, "Voca", VocaSecret, VocaCallback)
 
 	return s
+}
+
+// Settle waits until the work the server started in the background is done.
+func (s *Server) Settle(t *testing.T) {
+	t.Helper()
+
+	done := make(chan struct{})
+	go func() {
+		s.background.Wait()
+		close(done)
+	}()
+
+	select {
+	case <-done:
+	case <-time.After(10 * time.Second):
+		t.Fatal("background work did not finish within 10 seconds")
+	}
 }
 
 // Errors returns the errors the server logged so far, each with its error field, for failure messages.

@@ -28,8 +28,27 @@ type AccountExistsEmail struct {
 	Brand             Brand
 }
 
+// PasswordResetEmail lets the Person choose a new password by opening Link.
+type PasswordResetEmail struct {
+	To    string
+	Name  string
+	Link  string
+	Brand Brand
+}
+
+// GoogleAccountEmail tells a Person who asked for a Reset Link that their Account signs in with
+// Google and has no password.
+type GoogleAccountEmail struct {
+	To         string
+	Name       string
+	SignInLink string
+	Brand      Brand
+}
+
 // Mailer sends the emails of the identity context.
 type Mailer interface {
 	SendConfirmation(ctx context.Context, email ConfirmationEmail) error
 	SendAccountExists(ctx context.Context, email AccountExistsEmail) error
+	SendPasswordReset(ctx context.Context, email PasswordResetEmail) error
+	SendGoogleAccount(ctx context.Context, email GoogleAccountEmail) error
 }

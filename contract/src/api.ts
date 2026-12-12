@@ -1,6 +1,7 @@
 import { HttpApi, OpenApi } from "effect/http-api"
 import { SignInGroup } from "./signIn.ts"
 import { SignUpGroup } from "./signUp.ts"
+import { ResetPasswordGroup } from "./resetPassword.ts"
 import { SignOutGroup } from "./signOut.ts"
 
 /**
@@ -11,6 +12,7 @@ export class SsoApi extends HttpApi.make("sso")
   .add(SignInGroup)
   .add(SignUpGroup)
   .add(SignOutGroup)
+  .add(ResetPasswordGroup)
   .prefix("/api")
   .annotateMerge(OpenApi.annotations({ title: "SSO API" }))
 {}
