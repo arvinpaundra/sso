@@ -7,7 +7,9 @@ const param = Schema.String.pipe(Schema.withDecodingDefaultKey(Effect.succeed(""
 /**
  * Go sends the Person to `/login?auth_request_id=<id>&client_id=<client_id>`,
  * to `/google?…` after a Google sign-in that didn't finish,
- * and to `/invalid-link?reference=<code>` for an unknown app or return address.
+ * to `/invalid-link?reference=<code>` for an unknown app or return address,
+ * to `/sign-out?sign_out_request_id=<id>&client_id=<client_id>` for a sign-out to confirm,
+ * and to `/signed-out?client_id=<client_id>` once signed out.
  */
 export const AppRoute = Route.union({
   Home: Route.make("/"),
@@ -25,6 +27,13 @@ export const AppRoute = Route.union({
     }
   }),
   InvalidLink: Route.make("/invalid-link", { search: { reference: param } }),
+  SignOut: Route.make("/sign-out", {
+    search: {
+      sign_out_request_id: param,
+      client_id: param
+    }
+  }),
+  SignedOut: Route.make("/signed-out", { search: { client_id: param } }),
   Error: Route.make("/error", {
     search: {
       reference: param,
