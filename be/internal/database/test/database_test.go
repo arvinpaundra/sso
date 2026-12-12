@@ -10,12 +10,13 @@ import (
 	"gorm.io/gorm"
 )
 
-var fr1Tables = []string{
+var schemaTables = []string{
 	"accounts",
 	"auth_requests",
 	"authorization_codes",
 	"clients",
 	"connections",
+	"email_confirmations",
 	"identities",
 	"sessions",
 	"sign_in_failures",
@@ -56,8 +57,8 @@ func TestNewIsMigrated(t *testing.T) {
 
 	db := databasetest.New(t)
 
-	if got := tables(t, db); !slices.Equal(got, fr1Tables) {
-		t.Fatalf("tables = %v, want %v", got, fr1Tables)
+	if got := tables(t, db); !slices.Equal(got, schemaTables) {
+		t.Fatalf("tables = %v, want %v", got, schemaTables)
 	}
 }
 
@@ -111,7 +112,7 @@ func TestMigrateDownAndUp(t *testing.T) {
 		t.Fatalf("second MigrateUp() error = %v, want nil when nothing is left to apply", err)
 	}
 
-	if got := tables(t, db); !slices.Equal(got, fr1Tables) {
-		t.Fatalf("tables after MigrateUp = %v, want %v", got, fr1Tables)
+	if got := tables(t, db); !slices.Equal(got, schemaTables) {
+		t.Fatalf("tables after MigrateUp = %v, want %v", got, schemaTables)
 	}
 }
