@@ -449,7 +449,7 @@ button.back:hover {
 }
 
 .hint {
-  font-size: var(--small);
+  font-size: var(--tiny);
   color: var(--muted);
 }
 
