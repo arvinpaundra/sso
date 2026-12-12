@@ -18,7 +18,8 @@ var (
 )
 
 // Client is a registered app. SecretHash is the hex SHA-256 of its secret. BackchannelLogoutURI is ""
-// when the Client takes no back-channel logout notices.
+// when the Client takes no back-channel logout notices. InitiateLoginURI is where the Client starts
+// its own sign-in; it is empty when the Client has none.
 type Client struct {
 	ID                     int64
 	ClientID               string
@@ -28,6 +29,7 @@ type Client struct {
 	RedirectURIs           []string
 	PostLogoutRedirectURIs []string
 	BackchannelLogoutURI   string
+	InitiateLoginURI       string
 }
 
 // HasRedirectURI reports whether uri is one of the registered redirect URIs.

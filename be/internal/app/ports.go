@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	appclient "github.com/arvinpaundra/sso/internal/application/client"
+	appgrant "github.com/arvinpaundra/sso/internal/application/grant"
 	appidentity "github.com/arvinpaundra/sso/internal/application/identity"
 	appsession "github.com/arvinpaundra/sso/internal/application/session"
 	"github.com/arvinpaundra/sso/internal/domain/client"
@@ -114,6 +115,40 @@ func (p sessionsPort) SID(ctx context.Context, sessionID int64) (string, error) 
 	}
 
 	return found.SID, nil
+}
+
+// identityClientsPort gives the identity context the Client of an Auth Request and the brand of a Client.
+type identityClientsPort struct {
+	getAuthRequest *appgrant.GetAuthRequest
+	getClient      *appclient.GetClient
+}
+
+func (p identityClientsPort) OfAuthRequest(ctx context.Context, authRequestID string) (appidentity.ClientRef, error) {
+	request, err := p.getAuthRequest.Execute(ctx, authRequestID)
+	if errors.Is(err, grant.ErrAuthRequestNotFound) {
+		return appidentity.ClientRef{}, appidentity.ErrAuthRequestNotLive
+	}
+	if err != nil {
+		return appidentity.ClientRef{}, fmt.Errorf("get auth request: %w", err)
+	}
+
+	return p.ByID(ctx, request.ClientID)
+}
+
+func (p identityClientsPort) ByID(ctx context.Context, id int64) (appidentity.ClientRef, error) {
+	found, err := p.getClient.Execute(ctx, id)
+	if err != nil {
+		return appidentity.ClientRef{}, fmt.Errorf("get client: %w", err)
+	}
+
+	return appidentity.ClientRef{
+		ID:       found.ID,
+		PublicID: found.ClientID,
+		Brand: identity.Brand{
+			Name:    found.Name,
+			LogoURL: found.LogoURL,
+		},
+	}, nil
 }
 
 // googleAdapter gives the Google handlers the Person's profile in the identity context's words.

@@ -105,11 +105,18 @@ func New(deps Deps) (http.Handler, error) {
 		return nil, fmt.Errorf("new server: %w", err)
 	}
 
+	hasher := infraidentity.NewBcryptHasher()
+	unitOfWork := infraidentity.NewUnitOfWork(deps.DB)
+	identityClients := identityClientsPort{
+		getAuthRequest: appgrant.NewGetAuthRequest(requests, deps.Clock),
+		getClient:      appclient.NewGetClient(clients),
+	}
+
 	signIn := signin.New(signin.Deps{
 		SignInWithPassword: appidentity.NewSignInWithPassword(
 			accounts,
 			accounts,
-			infraidentity.NewBcryptHasher(),
+			hasher,
 			deps.Clock,
 		),
 		GetAccount:          getAccount,
@@ -123,7 +130,7 @@ func New(deps Deps) (http.Handler, error) {
 	googleSignIn := google.New(google.Deps{
 		Issuer:              cfg.Issuer,
 		Google:              googleAdapter{client: newGoogleClient(deps)},
-		SignInWithGoogle:    appidentity.NewSignInWithGoogle(infraidentity.NewUnitOfWork(deps.DB), deps.Clock),
+		SignInWithGoogle:    appidentity.NewSignInWithGoogle(unitOfWork, deps.Clock),
 		StartSession:        startSession,
 		GetAuthRequest:      appgrant.NewGetAuthRequest(requests, deps.Clock),
 		CompleteAuthRequest: completeAuthRequest,
@@ -134,7 +141,30 @@ func New(deps Deps) (http.Handler, error) {
 		Logger:              deps.Logger,
 	})
 
-	signUp := signup.New(signup.Deps{})
+	signUp := signup.New(signup.Deps{
+		SignUp: appidentity.NewSignUp(
+			unitOfWork,
+			hasher,
+			deps.Clock,
+			deps.Mailer,
+			identityClients,
+			cfg.Issuer,
+		),
+		ConfirmEmail: appidentity.NewConfirmEmail(unitOfWork, deps.Clock),
+		SendConfirmationLink: appidentity.NewSendConfirmationLink(
+			unitOfWork,
+			deps.Clock,
+			deps.Mailer,
+			identityClients,
+			cfg.Issuer,
+		),
+		StartSession:        startSession,
+		CompleteAuthRequest: completeAuthRequest,
+		GetClient:           appclient.NewGetClient(clients),
+		CallbackURL:         provider.CallbackURL,
+		Issuer:              cfg.Issuer,
+		Logger:              deps.Logger,
+	})
 
 	authorizeGate := authorize.New(authorize.Deps{
 		Provider:       provider,

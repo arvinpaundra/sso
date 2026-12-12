@@ -6,14 +6,27 @@ import (
 )
 
 // Account is one person's identity on the platform. Its Subject is the ID Clients see.
+// SignsInWithGoogle is read with the Account: it tells whether a Google Identity is linked to it.
 type Account struct {
-	ID               int64
-	Subject          Subject
-	Name             string
-	Email            string
-	EmailConfirmedAt *time.Time
-	PasswordHash     string
-	PictureURL       string
+	ID                int64
+	Subject           Subject
+	Name              string
+	Email             string
+	EmailConfirmedAt  *time.Time
+	PasswordHash      string
+	PictureURL        string
+	SignsInWithGoogle bool
+}
+
+// NewPasswordAccount returns the Account of a sign-up. Its email is unconfirmed until the Person
+// opens the Confirmation Link.
+func NewPasswordAccount(subject Subject, name, email, passwordHash string) *Account {
+	return &Account{
+		Subject:      subject,
+		Name:         name,
+		Email:        NormalizeEmail(email),
+		PasswordHash: passwordHash,
+	}
 }
 
 // NewGoogleAccount returns the Account for a first Google login. Google verified the email,
@@ -38,6 +51,13 @@ func (a *Account) RefreshProfile(name, email, pictureURL string) {
 // HasConfirmedEmail reports whether the email has been confirmed.
 func (a *Account) HasConfirmedEmail() bool {
 	return a.EmailConfirmedAt != nil
+}
+
+// ConfirmEmail confirms the email at the given time. A confirmed email keeps its first time.
+func (a *Account) ConfirmEmail(at time.Time) {
+	if a.EmailConfirmedAt == nil {
+		a.EmailConfirmedAt = &at
+	}
 }
 
 // NormalizeEmail trims and lower-cases an email, so that one address always reaches one row.
