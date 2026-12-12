@@ -41,6 +41,8 @@ type authRequestRow struct {
 	SessionID           *int64
 	AuthTime            *time.Time
 	Done                bool
+	GoogleOutcome       *string
+	GoogleOutcomeEmail  string
 	CreatedAt           time.Time
 	ExpiresAt           time.Time
 }
@@ -133,9 +135,30 @@ func (r *Repository) Complete(ctx context.Context, id string, accountID, session
 	return nil
 }
 
-// SaveGoogleOutcome records how a Google sign-in for a pending, unexpired Auth Request ended.
+// SaveGoogleOutcome records how a Google sign-in for a pending, unexpired Auth Request ended. The
+// expiry is checked by the database clock in the same statement, so a request that ends between a
+// read and this write is not updated.
 func (r *Repository) SaveGoogleOutcome(ctx context.Context, id string, outcome grant.GoogleOutcome, email string) error {
-	return errors.New("not implemented: google")
+	if !grant.IsID(id) {
+		return grant.ErrAuthRequestNotFound
+	}
+
+	result := r.db.WithContext(ctx).
+		Model(&authRequestRow{}).
+		Where("id = ? AND done = ? AND expires_at > now()", id, false).
+		Updates(map[string]any{
+			"google_outcome":       string(outcome),
+			"google_outcome_email": email,
+		})
+	if result.Error != nil {
+		return fmt.Errorf("save google outcome: %w", result.Error)
+	}
+
+	if result.RowsAffected == 0 {
+		return grant.ErrAuthRequestNotFound
+	}
+
+	return nil
 }
 
 // SaveCode stores the hash of an Authorization Code issued for an Auth Request.
@@ -235,6 +258,13 @@ func (r *Repository) ClientIdentifier(ctx context.Context, id int64) (string, er
 }
 
 func authRequestRowFrom(req *grant.AuthRequest) authRequestRow {
+	var googleOutcome *string
+
+	if req.GoogleOutcome != "" {
+		outcome := string(req.GoogleOutcome)
+		googleOutcome = &outcome
+	}
+
 	return authRequestRow{
 		ID:                  req.ID,
 		ClientID:            req.ClientID,
@@ -252,12 +282,20 @@ func authRequestRowFrom(req *grant.AuthRequest) authRequestRow {
 		SessionID:           req.SessionID,
 		AuthTime:            req.AuthTime,
 		Done:                req.Done,
+		GoogleOutcome:       googleOutcome,
+		GoogleOutcomeEmail:  req.GoogleOutcomeEmail,
 		CreatedAt:           req.CreatedAt,
 		ExpiresAt:           req.ExpiresAt,
 	}
 }
 
 func (row authRequestRow) toDomain() *grant.AuthRequest {
+	var googleOutcome grant.GoogleOutcome
+
+	if row.GoogleOutcome != nil {
+		googleOutcome = grant.GoogleOutcome(*row.GoogleOutcome)
+	}
+
 	return &grant.AuthRequest{
 		ID:                  row.ID,
 		ClientID:            row.ClientID,
@@ -275,6 +313,8 @@ func (row authRequestRow) toDomain() *grant.AuthRequest {
 		SessionID:           row.SessionID,
 		AuthTime:            row.AuthTime,
 		Done:                row.Done,
+		GoogleOutcome:       googleOutcome,
+		GoogleOutcomeEmail:  row.GoogleOutcomeEmail,
 		CreatedAt:           row.CreatedAt,
 		ExpiresAt:           row.ExpiresAt,
 	}
