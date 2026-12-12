@@ -5,11 +5,15 @@ import (
 	"crypto/elliptic"
 	"crypto/rand"
 	"crypto/rsa"
+	"crypto/tls"
 	"crypto/x509"
+	"crypto/x509/pkix"
 	"encoding/pem"
 	"errors"
+	"math/big"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/arvinpaundra/sso/internal/config"
 )
@@ -40,6 +44,10 @@ func setValid(t *testing.T) *ecdsa.PrivateKey {
 	t.Setenv("SSO_GOOGLE_CLIENT_SECRET", "google-secret")
 	t.Setenv("SSO_ORIGIN_SECRET", strings.Repeat("s", 32))
 
+	cert, certKey := selfSigned(t)
+	t.Setenv("SSO_TLS_CERT", cert)
+	t.Setenv("SSO_TLS_KEY", certKey)
+
 	return key
 }
 
@@ -66,6 +74,12 @@ func TestLoad(t *testing.T) {
 	if got.OriginSecret != strings.Repeat("s", 32) {
 		t.Errorf("OriginSecret = %q", got.OriginSecret)
 	}
+	if got.TLS == nil || len(got.TLS.Certificates) != 1 {
+		t.Fatalf("TLS = %v, want the certificate from SSO_TLS_CERT and SSO_TLS_KEY", got.TLS)
+	}
+	if got.TLS.MinVersion < tls.VersionTLS12 {
+		t.Errorf("TLS MinVersion = %#x, want at least TLS 1.2", got.TLS.MinVersion)
+	}
 }
 
 func TestLoadMissing(t *testing.T) {
@@ -76,6 +90,8 @@ func TestLoadMissing(t *testing.T) {
 		"SSO_GOOGLE_CLIENT_ID",
 		"SSO_GOOGLE_CLIENT_SECRET",
 		"SSO_ORIGIN_SECRET",
+		"SSO_TLS_CERT",
+		"SSO_TLS_KEY",
 	}
 
 	for _, name := range names {
@@ -117,6 +133,9 @@ func TestLoadInvalid(t *testing.T) {
 		{"signing key RSA", "SSO_SIGNING_KEY", pkcs8PEM(t, rsaKey)},
 		{"signing key not P-256", "SSO_SIGNING_KEY", pkcs8PEM(t, p384Key)},
 		{"origin secret under 32 bytes", "SSO_ORIGIN_SECRET", strings.Repeat("s", 31)},
+		{"TLS certificate not PEM", "SSO_TLS_CERT", "not a certificate"},
+		{"TLS key not PEM", "SSO_TLS_KEY", "not a key"},
+		{"TLS key of another certificate", "SSO_TLS_KEY", otherKey(t)},
 	}
 
 	for _, tt := range tests {
@@ -156,4 +175,58 @@ func TestLoadDatabaseURL(t *testing.T) {
 	if !errors.Is(err, config.ErrMissing) {
 		t.Errorf("LoadDatabaseURL() error = %v, want ErrMissing", err)
 	}
+}
+
+func TestLoadServesPlainHTTPForALocalIssuer(t *testing.T) {
+	setValid(t)
+	t.Setenv("SSO_ISSUER", "http://localhost:8000")
+	t.Setenv("SSO_TLS_CERT", "")
+	t.Setenv("SSO_TLS_KEY", "")
+
+	got, err := config.Load()
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+
+	if got.TLS != nil {
+		t.Errorf("TLS = %v, want nil for an http:// issuer", got.TLS)
+	}
+}
+
+// selfSigned returns a PEM certificate and its PKCS#8 PEM key, like a Cloudflare Origin CA pair.
+func selfSigned(t *testing.T) (string, string) {
+	t.Helper()
+
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	template := &x509.Certificate{
+		SerialNumber: big.NewInt(1),
+		Subject:      pkix.Name{CommonName: "origin.example.com"},
+		DNSNames:     []string{"origin.example.com"},
+		NotBefore:    time.Now().Add(-time.Hour),
+		NotAfter:     time.Now().Add(time.Hour),
+	}
+
+	der, err := x509.CreateCertificate(rand.Reader, template, template, &key.PublicKey, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cert := string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}))
+
+	return cert, pkcs8PEM(t, key)
+}
+
+func otherKey(t *testing.T) string {
+	t.Helper()
+
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return pkcs8PEM(t, key)
 }

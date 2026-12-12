@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest"
 import { proxy } from "../[[path]].ts"
 
-const env = { API_ORIGIN: "http://go.internal:8000", ORIGIN_SECRET: "s3cret" }
+const env = { API_ORIGIN: "https://origin.example.com", ORIGIN_SECRET: "s3cret" }
 
 const capture = () => {
   const seen: Array<Request> = []
@@ -24,7 +24,7 @@ describe("origin proxy", () => {
     expect(response.status).toBe(302)
     expect(response.headers.get("Location")).toBe("/login?authRequestID=ar1")
     expect(seen).toHaveLength(1)
-    expect(seen[0]!.url).toBe("http://go.internal:8000/authorize?client_id=voca")
+    expect(seen[0]!.url).toBe("https://origin.example.com/authorize?client_id=voca")
     expect(seen[0]!.redirect).toBe("manual")
     expect(seen[0]!.headers.get("X-Origin-Secret")).toBe("s3cret")
     expect(seen[0]!.headers.get("X-Real-IP")).toBe("203.0.113.9")
@@ -52,6 +52,23 @@ describe("origin proxy", () => {
       const response = await proxy(new Request(`https://sso.example.com${path}`), env, fetcher)
 
       expect(response.status).toBe(404)
+      expect(seen).toHaveLength(0)
+    }
+  )
+
+  test.each(["http://origin.example.com", "origin.example.com", ""])(
+    "never forwards to an origin that isn't https: %s",
+    async (origin) => {
+      const { seen, fetcher } = capture()
+      const request = new Request("https://sso.example.com/api/sign-in", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: "ada@example.com", password: "secret" })
+      })
+
+      const response = await proxy(request, { ...env, API_ORIGIN: origin }, fetcher)
+
+      expect(response.status).toBe(502)
       expect(seen).toHaveLength(0)
     }
   )

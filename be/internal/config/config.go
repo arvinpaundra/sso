@@ -4,6 +4,7 @@ package config
 import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
+	"crypto/tls"
 	"crypto/x509"
 	"encoding/pem"
 	"errors"
@@ -26,6 +27,8 @@ const (
 	envGoogleClientID     = "SSO_GOOGLE_CLIENT_ID"
 	envGoogleClientSecret = "SSO_GOOGLE_CLIENT_SECRET"
 	envOriginSecret       = "SSO_ORIGIN_SECRET"
+	envTLSCert            = "SSO_TLS_CERT"
+	envTLSKey             = "SSO_TLS_KEY"
 
 	minOriginSecretBytes = 32
 )
@@ -37,7 +40,8 @@ type Config struct {
 	SigningKey         *ecdsa.PrivateKey
 	GoogleClientID     string
 	GoogleClientSecret string
-	OriginSecret       string // the proxy proves itself with it; only requests carrying it reach the handlers
+	OriginSecret       string      // the proxy proves itself with it; only requests carrying it reach the handlers
+	TLS                *tls.Config // the origin's certificate; nil only for a local http:// issuer
 }
 
 // Load reads every setting from the SSO_* environment variables.
@@ -84,6 +88,11 @@ func Load() (Config, error) {
 		return Config{}, fmt.Errorf("%w: %s must be at least %d bytes", ErrInvalid, envOriginSecret, minOriginSecretBytes)
 	}
 
+	tlsConfig, err := loadTLS(v, issuer)
+	if err != nil {
+		return Config{}, err
+	}
+
 	return Config{
 		DatabaseURL:        databaseURL,
 		Issuer:             issuer,
@@ -91,7 +100,15 @@ func Load() (Config, error) {
 		GoogleClientID:     googleClientID,
 		GoogleClientSecret: googleClientSecret,
 		OriginSecret:       originSecret,
+		TLS:                tlsConfig,
 	}, nil
+}
+
+// loadTLS reads the origin's certificate and key. An https:// issuer is a deployment behind the
+// proxy, so the hop from the proxy must be encrypted and both are required; an http:// issuer is a
+// local run and serves plain HTTP.
+func loadTLS(v *viper.Viper, issuer string) (*tls.Config, error) {
+	return nil, errors.New("not implemented: origin-tls")
 }
 
 // LoadDatabaseURL reads only SSO_DATABASE_URL, for commands that need nothing else.

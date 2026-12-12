@@ -33,6 +33,7 @@ export const proxy = (
   fetcher: (request: Request) => Promise<Response>
 ): Promise<Response> => {
   const url = new URL(request.url)
+  // not implemented: origin-tls
   if (!allowed(url.pathname)) {
     return Promise.resolve(new Response("Not found", { status: 404 }))
   }
