@@ -83,6 +83,21 @@ func (f fakeAccounts) Profile(_ context.Context, accountID int64) (grant.Account
 	}, nil
 }
 
+// fakeSignIns records the Client sign-ins the provider reports.
+type fakeSignIns struct {
+	recorded []signIn
+}
+
+type signIn struct {
+	sessionID, accountID, clientID int64
+}
+
+func (f *fakeSignIns) RecordClientSignIn(_ context.Context, sessionID, accountID, clientID int64) error {
+	f.recorded = append(f.recorded, signIn{sessionID, accountID, clientID})
+
+	return nil
+}
+
 type fixture struct {
 	db        *gorm.DB
 	clock     *clock
@@ -145,6 +160,7 @@ func newFixture(t *testing.T) fixture {
 		repo,
 		fakeClients{vocaID: vocaID},
 		fakeAccounts{adaID: adaID},
+		&fakeSignIns{},
 	)
 	if err != nil {
 		t.Fatalf("NewProvider error = %v", err)

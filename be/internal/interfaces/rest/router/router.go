@@ -9,20 +9,57 @@ import (
 	"go.uber.org/zap"
 )
 
-type route struct {
-	pattern string
-	handler http.HandlerFunc
+// Settings are what the middleware needs.
+type Settings struct {
+	Issuer       string
+	OriginSecret string
 }
 
-// The route test pins this table, so a route is never added or dropped by accident.
-var routes = []route{
-	{"GET /healthz", handler.Healthz},
+// Handlers are the server's handlers, built by the composition root.
+type Handlers struct {
+	SignIn         http.HandlerFunc
+	Me             http.HandlerFunc
+	GoogleOutcome  http.HandlerFunc
+	GoogleStart    http.HandlerFunc
+	GoogleCallback http.HandlerFunc
+	Authorize      http.Handler
+	Provider       http.Handler // the OpenID provider's own endpoints
+}
+
+type route struct {
+	pattern string
+	handler http.Handler
+}
+
+// routes is the route table. Only these OpenID Connect endpoints are served; the provider's others
+// are never reached. The route test pins this table, so a route is never added or dropped by accident.
+func routes(settings Settings, h Handlers) []route {
+	return []route{
+		{"GET /healthz", http.HandlerFunc(handler.Healthz)},
+
+		{"POST /api/sign-in", middleware.SameOrigin(settings.Issuer)(h.SignIn)},
+		{"GET /api/me", h.Me},
+		{"GET /api/google-outcome", h.GoogleOutcome},
+
+		{"GET /login/google", h.GoogleStart},
+		{"GET /callback/google", h.GoogleCallback},
+
+		{"GET /authorize", h.Authorize},
+		{"GET /authorize/callback", h.Provider},
+		{"POST /oauth/token", h.Provider},
+		{"GET /userinfo", h.Provider},
+		{"POST /userinfo", h.Provider},
+		{"GET /keys", h.Provider},
+		{"GET /.well-known/openid-configuration", h.Provider},
+	}
 }
 
 // Patterns lists the route patterns in table order, for the route test.
 func Patterns() []string {
-	patterns := make([]string, 0, len(routes))
-	for _, r := range routes {
+	table := routes(Settings{}, Handlers{})
+
+	patterns := make([]string, 0, len(table))
+	for _, r := range table {
 		patterns = append(patterns, r.pattern)
 	}
 
@@ -30,12 +67,17 @@ func Patterns() []string {
 }
 
 // New returns the server's handler.
-func New(logger *zap.Logger) http.Handler {
+func New(logger *zap.Logger, settings Settings, h Handlers) http.Handler {
 	mux := http.NewServeMux()
 
-	for _, r := range routes {
+	for _, r := range routes(settings, h) {
 		mux.Handle(r.pattern, r.handler)
 	}
 
-	return middleware.Recover(logger)(mux)
+	var server http.Handler = mux
+	server = middleware.NoStore(server)
+	server = middleware.OriginSecret(settings.OriginSecret)(server)
+	server = middleware.Recover(logger)(server)
+
+	return server
 }

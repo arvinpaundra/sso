@@ -48,6 +48,7 @@ func NewProvider(
 	requests *infragrant.Repository,
 	clients grant.Clients,
 	accounts grant.Accounts,
+	signIns grant.SignIns,
 ) (*Provider, error) {
 	if config.SigningKey == nil {
 		return nil, errors.New("new provider: signing key is required")
@@ -67,6 +68,7 @@ func NewProvider(
 		requests: requests,
 		clients:  clients,
 		accounts: accounts,
+		signIns:  signIns,
 		key:      signingKey{id: kid, key: config.SigningKey},
 	}
 
@@ -110,6 +112,7 @@ type storage struct {
 	requests *infragrant.Repository
 	clients  grant.Clients
 	accounts grant.Accounts
+	signIns  grant.SignIns
 	key      signingKey
 }
 
@@ -147,6 +150,8 @@ func (s *storage) AuthRequestByCode(ctx context.Context, code string) (op.AuthRe
 }
 
 func (s *storage) SaveAuthCode(ctx context.Context, id, code string) error {
+	_ = s.signIns // not implemented: authorize
+
 	expiresAt := s.config.Clock.Now().Add(grant.CodeLifetime)
 
 	return s.requests.SaveCode(ctx, id, codeHash(code), expiresAt)
@@ -158,6 +163,8 @@ func (s *storage) CreateAuthRequest(ctx context.Context, authReq *oidc.AuthReque
 	if authReq.CodeChallenge == "" || authReq.CodeChallengeMethod != oidc.CodeChallengeMethodS256 {
 		return nil, oidc.ErrInvalidRequest()
 	}
+
+	_, _ = signedInFrom(ctx) // not implemented: authorize
 
 	client, err := s.clients.FindClient(ctx, authReq.ClientID)
 	if err != nil {

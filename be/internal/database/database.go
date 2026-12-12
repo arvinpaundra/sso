@@ -10,13 +10,14 @@ import (
 	"github.com/golang-migrate/migrate/v4"
 	_ "github.com/golang-migrate/migrate/v4/database/pgx/v5"
 	"github.com/golang-migrate/migrate/v4/source/iofs"
+	"go.uber.org/zap"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 )
 
-// Open connects to the database at url and checks the connection.
-func Open(url string) (*gorm.DB, error) {
-	db, err := gorm.Open(postgres.Open(url), &gorm.Config{})
+// Open connects to the database at url and checks the connection. GORM logs through logger.
+func Open(url string, logger *zap.Logger) (*gorm.DB, error) {
+	db, err := gorm.Open(postgres.Open(url), &gorm.Config{Logger: NewLogger(logger)})
 	if err != nil {
 		return nil, fmt.Errorf("open database: %w", err)
 	}
