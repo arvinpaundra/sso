@@ -86,7 +86,7 @@ It decides every PR by rule and prints them grouped:
 | `rebase` | only behind master: `next.ts` already ran `gh pr update-branch --rebase` | run `next.ts` again once CI is done |
 | `merge` | green, small, no critical path, clean reply | merge it |
 
-There is no review agent: lint and the locked tests pin the behaviour, and the owner reviews what `next.ts` sends them. For the owner's own review comments, write a `heals.json` by hand (finding: "Address every comment: `gh pr view P --comments`") and dispatch it.
+There is no review agent: lint and the locked tests pin the behaviour, and the owner reviews what `next.ts` sends them. For the owner's own review comments, write a `heals.json` by hand and dispatch it. Read the inline comments yourself (`gh api repos/<owner>/<repo>/pulls/P/comments -X GET`) and paste each one's file, line and text into the finding: `gh pr view P --comments` doesn't show them, and workers can't run `gh api`.
 
 - UI tasks: on the PR's branch, capture the pages the issue names and compare each with the FR's **Screens** and the base design, send every mismatch as a heal, then give the owner the screenshots.
 - Report to the owner: one line per task (PR, group), the disputes, and what waits for them.
