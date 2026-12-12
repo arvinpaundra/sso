@@ -20,6 +20,7 @@ The bodies are the contract's (`contract/openapi.json`): a success Schema, or a 
 |---|---|---|---|---|
 | POST | `/api/sign-in` | public; JSON with the issuer's `Origin` (ADR 27) | 200 `{redirect}`, sets `__Host-sid` | 401 InvalidCredentials, 429 TooManyAttempts, 403 EmailNotConfirmed, 410 AuthRequestExpired, 500 Unexpected |
 | GET | `/api/me` | `__Host-sid` | 200 Account | 401 NotSignedIn; never extends the SSO Session |
+| POST | `/api/sign-out` | `__Host-sid`; JSON with the issuer's `Origin` (ADR 27) | 200 `{redirect}`, clears `__Host-sid` | `{signOutRequestId?}` (ADR 38); without a live SSO Session also 200 to `/signed-out`; 410 SignOutRequestExpired |
 | GET | `/api/google-outcome` | public | 200 GoogleOutcome | `?auth_request_id`, or without it the `__Host-google-outcome` cookie (ADR 32); 404 NotFound |
 | POST | `/api/sign-up` | public; JSON with the issuer's `Origin` | 200 `{email}` | the same answer for an email that already has an Account (ADR 37); 500 Unexpected |
 | POST | `/api/confirm-email` | public; JSON with the issuer's `Origin` | 200 `{redirect}`, sets `__Host-sid` | the Confirmation Link's token (ADRs 35, 36); 410 LinkExpired `{email}` or `{email: null}`, 500 Unexpected |
@@ -32,7 +33,7 @@ The bodies are the contract's (`contract/openapi.json`): a success Schema, or a 
 | GET | `/login/google` | public | 302 to Google, sets `__Host-google-state` | `?auth_request_id` when a Client sent the Person |
 | GET | `/callback/google` | `__Host-google-state` | 302 to `/authorize/callback?id=…`, or `/` with no Auth Request; sets `__Host-sid` | an outcome: 302 to `/google?auth_request_id&client_id`; anything else: 302 to `/error?reference` |
 
-## OpenID Connect (ADRs 4, 13, 18, 30)
+## OpenID Connect (ADRs 4, 13, 18, 30, 38)
 
 | Method | Path | Auth | Success | Notes |
 |---|---|---|---|---|
@@ -40,5 +41,6 @@ The bodies are the contract's (`contract/openapi.json`): a success Schema, or a 
 | GET | `/authorize/callback` | public | 302 to the Client with `code` and `state` | the Auth Request must be signed in |
 | POST | `/oauth/token` | `client_secret_basic` | 200 tokens | code + PKCE S256 |
 | GET, POST | `/userinfo` | access token | 200 claims | |
+| GET, POST | `/logout` | public | 302 to the registered `post_logout_redirect_uri`, or `/signed-out?client_id`; clears `__Host-sid` | RP-Initiated Logout (ADR 38): a request that doesn't name the Person goes to `/sign-out?sign_out_request_id&client_id`. Back-channel logout tokens follow (ADRs 39, 40) |
 | GET | `/keys` | public | 200 JWKS | cacheable |
 | GET | `/.well-known/openid-configuration` | public | 200 discovery | cacheable |

@@ -18,6 +18,8 @@ Code, database tables, docs and issues use these words. A new domain term is add
 | **Auth Request** | A Client's pending `/authorize` request, kept until the Person signs in or it expires | login request | grant |
 | **Reference code** | The short code on an error page that finds its log entry, e.g. `7F3K-92QD` | error ID | outside the contexts |
 | **Sign-out** | Ends the SSO Session and notifies Clients | logout | session |
+| **Sign-out Request** | A sign-out waiting for the Person's confirmation; it expires after 10 minutes | logout request | session |
+| **Logout Delivery** | One back-channel logout notice owed to a Client after a Sign-out | logout event | session |
 | **Revoke** | Invalidates an SSO Session, Connection or Refresh Token Family | delete | all |
 
 Names fixed by OpenID Connect (`/logout`, `sub`, `client_id`, "back-channel logout") stay as the specification writes them.
