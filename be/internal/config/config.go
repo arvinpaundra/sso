@@ -41,8 +41,8 @@ type Config struct {
 	SigningKey         *ecdsa.PrivateKey
 	GoogleClientID     string
 	GoogleClientSecret string
-	OriginSecret       string      // the proxy proves itself with it; only requests carrying it reach the handlers
-	TLS                *tls.Config // the origin's certificate; nil only for a local http:// issuer
+	OriginSecret       string // the proxy proves itself with it; only requests carrying it reach the handlers
+	TLS                *tls.Config
 }
 
 // Load reads every setting from the SSO_* environment variables.
@@ -105,9 +105,6 @@ func Load() (Config, error) {
 	}, nil
 }
 
-// loadTLS reads the origin's certificate and key. An https:// issuer is a deployment behind the
-// proxy, so the hop from the proxy must be encrypted and both are required; an http:// issuer is a
-// local run and serves plain HTTP.
 func loadTLS(v *viper.Viper, issuer string) (*tls.Config, error) {
 	if !strings.HasPrefix(issuer, "https://") {
 		return nil, nil
