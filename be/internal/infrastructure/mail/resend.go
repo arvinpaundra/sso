@@ -6,6 +6,7 @@ import (
 	"context"
 	"embed"
 	"encoding/json"
+	"errors"
 	"fmt"
 	htmltemplate "html/template"
 	"io"
@@ -93,6 +94,14 @@ func (r *Resend) SendAccountExists(ctx context.Context, email identity.AccountEx
 		HTML:    htmlBody,
 		Text:    textBody,
 	})
+}
+
+func (r *Resend) SendPasswordReset(_ context.Context, _ identity.PasswordResetEmail) error {
+	return errors.New("not implemented: FR4-T2")
+}
+
+func (r *Resend) SendGoogleAccount(_ context.Context, _ identity.GoogleAccountEmail) error {
+	return errors.New("not implemented: FR4-T2")
 }
 
 // render fills the HTML and the text part of one email from the same data.

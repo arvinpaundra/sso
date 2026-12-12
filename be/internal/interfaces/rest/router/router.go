@@ -27,6 +27,9 @@ type Handlers struct {
 	GoogleCallback http.HandlerFunc
 	Logout         http.HandlerFunc
 	SignOut        http.HandlerFunc
+	SendResetLink  http.HandlerFunc
+	CheckResetLink http.HandlerFunc
+	ResetPassword  http.HandlerFunc
 	Authorize      http.Handler
 	Provider       http.Handler // the OpenID provider's own endpoints
 }
@@ -49,6 +52,9 @@ func routes(settings Settings, h Handlers) []route {
 		{"POST /api/confirm-email", middleware.SameOrigin(settings.Issuer)(h.ConfirmEmail)},
 		{"POST /api/confirmation-links", middleware.SameOrigin(settings.Issuer)(h.SendLink)},
 		{"POST /api/sign-out", middleware.SameOrigin(settings.Issuer)(h.SignOut)},
+		{"POST /api/reset-links", middleware.SameOrigin(settings.Issuer)(h.SendResetLink)},
+		{"POST /api/reset-links/check", middleware.SameOrigin(settings.Issuer)(h.CheckResetLink)},
+		{"POST /api/reset-password", middleware.SameOrigin(settings.Issuer)(h.ResetPassword)},
 
 		{"GET /login/google", h.GoogleStart},
 		{"GET /callback/google", h.GoogleCallback},
