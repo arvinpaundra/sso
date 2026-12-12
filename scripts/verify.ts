@@ -24,7 +24,6 @@ const fileHash = (path: string) => {
   return r.ok ? r.out.slice(0, 8) : "missing"
 }
 if (opt["print-locked"]) {
-  // Quoted: YAML reads a hash like 22712e89 as a number in scientific notation, and the path guard then never matches it.
   for (const path of opt["print-locked"]) console.log(`  ${path}: "${fileHash(path)}"`)
   process.exit(0)
 }
