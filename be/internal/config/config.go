@@ -9,6 +9,7 @@ import (
 	"encoding/pem"
 	"errors"
 	"fmt"
+	"net/mail"
 	"net/url"
 	"strings"
 
@@ -30,6 +31,8 @@ const (
 	envOriginSecret       = "SSO_ORIGIN_SECRET"
 	envTLSCert            = "SSO_TLS_CERT"
 	envTLSKey             = "SSO_TLS_KEY"
+	envResendAPIKey       = "SSO_RESEND_API_KEY"
+	envMailFrom           = "SSO_MAIL_FROM"
 
 	minOriginSecretBytes = 32
 )
@@ -96,7 +99,8 @@ func Load() (Config, error) {
 		return Config{}, err
 	}
 
-	if err := loadMail(v); err != nil {
+	resendAPIKey, mailFrom, err := loadMail(v)
+	if err != nil {
 		return Config{}, err
 	}
 
@@ -108,6 +112,8 @@ func Load() (Config, error) {
 		GoogleClientSecret: googleClientSecret,
 		OriginSecret:       originSecret,
 		TLS:                tlsConfig,
+		ResendAPIKey:       resendAPIKey,
+		MailFrom:           mailFrom,
 	}, nil
 }
 
@@ -137,8 +143,25 @@ func loadTLS(v *viper.Viper, issuer string) (*tls.Config, error) {
 	}, nil
 }
 
-func loadMail(_ *viper.Viper) error {
-	return errors.New("not implemented: FR3-T2")
+// loadMail reads the Resend API key and the sender's address; the address must be bare, because
+// each email sets its own sender name.
+func loadMail(v *viper.Viper) (string, string, error) {
+	apiKey, err := required(v, envResendAPIKey)
+	if err != nil {
+		return "", "", err
+	}
+
+	from, err := required(v, envMailFrom)
+	if err != nil {
+		return "", "", err
+	}
+
+	address, err := mail.ParseAddress(from)
+	if err != nil || address.Name != "" || address.Address != from {
+		return "", "", fmt.Errorf("%w: %s must be a bare address such as no-reply@example.com", ErrInvalid, envMailFrom)
+	}
+
+	return apiKey, from, nil
 }
 
 // LoadDatabaseURL reads only SSO_DATABASE_URL, for commands that need nothing else.

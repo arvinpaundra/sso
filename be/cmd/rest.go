@@ -12,6 +12,7 @@ import (
 	"github.com/arvinpaundra/sso/internal/config"
 	"github.com/arvinpaundra/sso/internal/database"
 	"github.com/arvinpaundra/sso/internal/infrastructure/clock"
+	"github.com/arvinpaundra/sso/internal/infrastructure/mail"
 	"github.com/spf13/cobra"
 	"go.uber.org/zap"
 )
@@ -46,6 +47,10 @@ var restCmd = &cobra.Command{
 			DB:      db,
 			Logger:  logger,
 			Clock:   clock.System{},
+			Mailer: mail.NewResend(mail.Settings{
+				APIKey: cfg.ResendAPIKey,
+				From:   cfg.MailFrom,
+			}),
 		})
 		if err != nil {
 			return err
