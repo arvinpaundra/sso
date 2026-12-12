@@ -1,6 +1,8 @@
 package test
 
 import (
+	"crypto/ecdsa"
+	"crypto/elliptic"
 	"crypto/rand"
 	"encoding/hex"
 	"net/http"
@@ -11,6 +13,8 @@ import (
 
 	"github.com/arvinpaundra/sso/internal/app/apptest"
 	"github.com/arvinpaundra/sso/internal/domain/session"
+	"github.com/go-jose/go-jose/v4"
+	"github.com/go-jose/go-jose/v4/jwt"
 )
 
 const (
@@ -235,6 +239,79 @@ func TestLogoutWithAForgedIDTokenAsksToConfirm(t *testing.T) {
 
 	confirmPage(t, s, url.Values{
 		"id_token_hint": {forged},
+		"client_id":     {apptest.VocaClientID},
+	})
+
+	wantStillSignedIn(t, s, sessionID)
+}
+
+// expired returns raw as if it had been issued yesterday, signed again with key.
+func expired(t *testing.T, raw string, key *ecdsa.PrivateKey) string {
+	t.Helper()
+
+	token, err := jwt.ParseSigned(raw, []jose.SignatureAlgorithm{jose.ES256})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var claims map[string]any
+	if err := token.UnsafeClaimsWithoutVerification(&claims); err != nil {
+		t.Fatal(err)
+	}
+
+	yesterday := time.Now().Add(-24 * time.Hour)
+	claims["iat"] = yesterday.Unix()
+	claims["auth_time"] = yesterday.Unix()
+	claims["exp"] = yesterday.Add(10 * time.Minute).Unix()
+
+	signer, err := jose.NewSigner(
+		jose.SigningKey{
+			Algorithm: jose.ES256,
+			Key: jose.JSONWebKey{
+				Key:   key,
+				KeyID: token.Headers[0].KeyID,
+			},
+		},
+		nil,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	signed, err := jwt.Signed(signer).Claims(claims).Serialize()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return signed
+}
+
+func TestLogoutWithAnExpiredIDTokenStillNamesThePerson(t *testing.T) {
+	s := apptest.New(t)
+	_, sessionID, claims := signedIn(t, s)
+
+	response := logout(t, s, url.Values{
+		"id_token_hint":            {expired(t, claims.Raw, s.SigningKey)},
+		"post_logout_redirect_uri": {vocaSignedOut},
+		"state":                    {"bye-1"},
+	})
+
+	wantRedirect(t, response, vocaSignedOut+"?state=bye-1")
+	wantCookieCleared(t, response)
+	wantSessionEnded(t, s, sessionID)
+}
+
+func TestLogoutWithAForgedExpiredIDTokenAsksToConfirm(t *testing.T) {
+	s := apptest.New(t)
+	_, sessionID, claims := signedIn(t, s)
+
+	otherKey, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	confirmPage(t, s, url.Values{
+		"id_token_hint": {expired(t, claims.Raw, otherKey)},
 		"client_id":     {apptest.VocaClientID},
 	})
 
