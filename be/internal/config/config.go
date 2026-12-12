@@ -5,7 +5,6 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/x509"
-	"encoding/base64"
 	"encoding/pem"
 	"errors"
 	"fmt"
@@ -26,9 +25,9 @@ const (
 	envSigningKey         = "SSO_SIGNING_KEY"
 	envGoogleClientID     = "SSO_GOOGLE_CLIENT_ID"
 	envGoogleClientSecret = "SSO_GOOGLE_CLIENT_SECRET"
-	envCSRFKey            = "SSO_CSRF_KEY"
+	envOriginSecret       = "SSO_ORIGIN_SECRET"
 
-	minCSRFKeyBytes = 32
+	minOriginSecretBytes = 32
 )
 
 // Config holds every setting the service needs.
@@ -38,7 +37,7 @@ type Config struct {
 	SigningKey         *ecdsa.PrivateKey
 	GoogleClientID     string
 	GoogleClientSecret string
-	CSRFKey            []byte
+	OriginSecret       string // the proxy proves itself with it; only requests carrying it reach the handlers
 }
 
 // Load reads every setting from the SSO_* environment variables.
@@ -77,13 +76,12 @@ func Load() (Config, error) {
 		return Config{}, err
 	}
 
-	csrfKeyBase64, err := required(v, envCSRFKey)
+	originSecret, err := required(v, envOriginSecret)
 	if err != nil {
 		return Config{}, err
 	}
-	csrfKey, err := parseCSRFKey(csrfKeyBase64)
-	if err != nil {
-		return Config{}, err
+	if len(originSecret) < minOriginSecretBytes {
+		return Config{}, fmt.Errorf("%w: %s must be at least %d bytes", ErrInvalid, envOriginSecret, minOriginSecretBytes)
 	}
 
 	return Config{
@@ -92,7 +90,7 @@ func Load() (Config, error) {
 		SigningKey:         signingKey,
 		GoogleClientID:     googleClientID,
 		GoogleClientSecret: googleClientSecret,
-		CSRFKey:            csrfKey,
+		OriginSecret:       originSecret,
 	}, nil
 }
 
@@ -156,19 +154,6 @@ func parseSigningKey(raw string) (*ecdsa.PrivateKey, error) {
 	}
 	if key.Curve != elliptic.P256() {
 		return nil, fmt.Errorf("%w: %s must be an ECDSA P-256 key", ErrInvalid, envSigningKey)
-	}
-
-	return key, nil
-}
-
-// parseCSRFKey accepts standard base64 that decodes to at least 32 bytes.
-func parseCSRFKey(raw string) ([]byte, error) {
-	key, err := base64.StdEncoding.DecodeString(raw)
-	if err != nil {
-		return nil, fmt.Errorf("%w: %s must be standard base64", ErrInvalid, envCSRFKey)
-	}
-	if len(key) < minCSRFKeyBytes {
-		return nil, fmt.Errorf("%w: %s must decode to at least %d bytes", ErrInvalid, envCSRFKey, minCSRFKeyBytes)
 	}
 
 	return key, nil

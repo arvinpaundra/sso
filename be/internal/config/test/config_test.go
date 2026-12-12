@@ -6,7 +6,6 @@ import (
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/x509"
-	"encoding/base64"
 	"encoding/pem"
 	"errors"
 	"strings"
@@ -39,7 +38,7 @@ func setValid(t *testing.T) *ecdsa.PrivateKey {
 	t.Setenv("SSO_SIGNING_KEY", pkcs8PEM(t, key))
 	t.Setenv("SSO_GOOGLE_CLIENT_ID", "google-client")
 	t.Setenv("SSO_GOOGLE_CLIENT_SECRET", "google-secret")
-	t.Setenv("SSO_CSRF_KEY", base64.StdEncoding.EncodeToString(make([]byte, 32)))
+	t.Setenv("SSO_ORIGIN_SECRET", strings.Repeat("s", 32))
 
 	return key
 }
@@ -64,8 +63,8 @@ func TestLoad(t *testing.T) {
 	if got.GoogleClientID != "google-client" || got.GoogleClientSecret != "google-secret" {
 		t.Errorf("Google = %q, %q", got.GoogleClientID, got.GoogleClientSecret)
 	}
-	if len(got.CSRFKey) != 32 {
-		t.Errorf("len(CSRFKey) = %d, want 32", len(got.CSRFKey))
+	if got.OriginSecret != strings.Repeat("s", 32) {
+		t.Errorf("OriginSecret = %q", got.OriginSecret)
 	}
 }
 
@@ -76,7 +75,7 @@ func TestLoadMissing(t *testing.T) {
 		"SSO_SIGNING_KEY",
 		"SSO_GOOGLE_CLIENT_ID",
 		"SSO_GOOGLE_CLIENT_SECRET",
-		"SSO_CSRF_KEY",
+		"SSO_ORIGIN_SECRET",
 	}
 
 	for _, name := range names {
@@ -117,8 +116,7 @@ func TestLoadInvalid(t *testing.T) {
 		{"signing key not PEM", "SSO_SIGNING_KEY", "not a key"},
 		{"signing key RSA", "SSO_SIGNING_KEY", pkcs8PEM(t, rsaKey)},
 		{"signing key not P-256", "SSO_SIGNING_KEY", pkcs8PEM(t, p384Key)},
-		{"CSRF key not base64", "SSO_CSRF_KEY", "%%%"},
-		{"CSRF key under 32 bytes", "SSO_CSRF_KEY", base64.StdEncoding.EncodeToString(make([]byte, 31))},
+		{"origin secret under 32 bytes", "SSO_ORIGIN_SECRET", strings.Repeat("s", 31)},
 	}
 
 	for _, tt := range tests {
