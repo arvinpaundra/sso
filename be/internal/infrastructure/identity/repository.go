@@ -13,18 +13,37 @@ import (
 )
 
 // accountModel is the accounts table. Nullable columns are pointers, so NULL stays NULL.
+// SignsInWithGoogle is read from a subquery only; it is never written.
 type accountModel struct {
-	ID               int64      `gorm:"column:id;primaryKey"`
-	Subject          string     `gorm:"column:subject"`
-	Name             string     `gorm:"column:name"`
-	Email            string     `gorm:"column:email"`
-	EmailConfirmedAt *time.Time `gorm:"column:email_confirmed_at"`
-	PasswordHash     *string    `gorm:"column:password_hash"`
-	PictureURL       *string    `gorm:"column:picture_url"`
+	ID                int64      `gorm:"column:id;primaryKey"`
+	Subject           string     `gorm:"column:subject"`
+	Name              string     `gorm:"column:name"`
+	Email             string     `gorm:"column:email"`
+	EmailConfirmedAt  *time.Time `gorm:"column:email_confirmed_at"`
+	PasswordHash      *string    `gorm:"column:password_hash"`
+	PictureURL        *string    `gorm:"column:picture_url"`
+	SignsInWithGoogle bool       `gorm:"->;column:signs_in_with_google"`
 }
 
 func (accountModel) TableName() string {
 	return "accounts"
+}
+
+// confirmationLinkModel is the email_confirmations table. Only the hash of the token is stored.
+type confirmationLinkModel struct {
+	ID            int64      `gorm:"column:id;primaryKey"`
+	TokenHash     []byte     `gorm:"column:token_hash"`
+	AccountID     int64      `gorm:"column:account_id"`
+	ClientID      *int64     `gorm:"column:client_id"`
+	AuthRequestID *string    `gorm:"column:auth_request_id"`
+	CreatedAt     time.Time  `gorm:"column:created_at"`
+	ExpiresAt     time.Time  `gorm:"column:expires_at"`
+	UsedAt        *time.Time `gorm:"column:used_at"`
+	RevokedAt     *time.Time `gorm:"column:revoked_at"`
+}
+
+func (confirmationLinkModel) TableName() string {
+	return "email_confirmations"
 }
 
 // identityModel is the identities table: one provider login of an Account.
@@ -82,6 +101,25 @@ func (r *Repository) FindByPasswordEmail(ctx context.Context, email string) (*id
 	return toAccount(row, err)
 }
 
+// FindByEmail returns the live Account of an email, the password Account first. The subquery
+// tells whether a Google Identity is linked to it.
+func (r *Repository) FindByEmail(ctx context.Context, email string) (*identity.Account, error) {
+	var row accountModel
+
+	err := r.db.WithContext(ctx).
+		Select(
+			"accounts.*, EXISTS (SELECT 1 FROM identities WHERE identities.account_id = accounts.id "+
+				"AND identities.provider = ? AND identities.deleted_at IS NULL) AS signs_in_with_google",
+			identity.ProviderGoogle,
+		).
+		Where("accounts.email = ? AND accounts.deleted_at IS NULL", email).
+		Order("accounts.password_hash IS NULL, accounts.id").
+		Take(&row).
+		Error
+
+	return toAccount(row, err)
+}
+
 // FindByIdentity locks the Account row, since the callers that find it go on to update it.
 func (r *Repository) FindByIdentity(ctx context.Context, provider, providerSubject string) (*identity.Account, error) {
 	var row accountModel
@@ -132,6 +170,33 @@ func (r *Repository) ListSince(ctx context.Context, email string, since time.Tim
 	return failedAt, nil
 }
 
+// FindByTokenHash locks the link row, since the callers that find it go on to use it.
+func (r *Repository) FindByTokenHash(ctx context.Context, tokenHash []byte) (*identity.ConfirmationLink, error) {
+	var row confirmationLinkModel
+
+	err := r.db.WithContext(ctx).
+		Where("token_hash = ?", tokenHash).
+		Clauses(clause.Locking{Strength: "UPDATE"}).
+		Take(&row).
+		Error
+
+	return toLink(row, err)
+}
+
+// Newest locks the Account's newest link, since a new link replaces it.
+func (r *Repository) Newest(ctx context.Context, accountID int64) (*identity.ConfirmationLink, error) {
+	var row confirmationLinkModel
+
+	err := r.db.WithContext(ctx).
+		Where("account_id = ?", accountID).
+		Order("created_at DESC, id DESC").
+		Clauses(clause.Locking{Strength: "UPDATE"}).
+		Take(&row).
+		Error
+
+	return toLink(row, err)
+}
+
 // UnitOfWork implements identity.UnitOfWork.
 type UnitOfWork struct {
 	db *gorm.DB
@@ -157,6 +222,94 @@ type transaction struct {
 
 func (t *transaction) Accounts() identity.AccountReader {
 	return &Repository{db: t.db}
+}
+
+func (t *transaction) Links() identity.ConfirmationLinkReader {
+	return &Repository{db: t.db}
+}
+
+// CreatePasswordAccount inserts an Account that signs in with a password. The Account gets its ID.
+func (t *transaction) CreatePasswordAccount(ctx context.Context, account *identity.Account) error {
+	row := accountModel{
+		Subject:      string(account.Subject),
+		Name:         account.Name,
+		Email:        account.Email,
+		PasswordHash: nullableString(account.PasswordHash),
+	}
+
+	if err := t.db.WithContext(ctx).Create(&row).Error; err != nil {
+		return fmt.Errorf("insert password account: %w", err)
+	}
+
+	account.ID = row.ID
+
+	return nil
+}
+
+// ConfirmAccount writes the email's confirmation time. It names its column, so that an update
+// can never touch the rest of the row.
+func (t *transaction) ConfirmAccount(ctx context.Context, account *identity.Account) error {
+	err := t.db.WithContext(ctx).
+		Model(&accountModel{}).
+		Where("id = ? AND deleted_at IS NULL", account.ID).
+		Updates(map[string]any{
+			"email_confirmed_at": account.EmailConfirmedAt,
+			"updated_at":         gorm.Expr("now()"),
+		}).
+		Error
+	if err != nil {
+		return fmt.Errorf("confirm account email: %w", err)
+	}
+
+	return nil
+}
+
+// CreateConfirmationLink inserts a link. The link gets its ID.
+func (t *transaction) CreateConfirmationLink(ctx context.Context, link *identity.ConfirmationLink) error {
+	row := confirmationLinkModel{
+		TokenHash:     link.TokenHash,
+		AccountID:     link.AccountID,
+		ClientID:      link.ClientID,
+		AuthRequestID: link.AuthRequestID,
+		CreatedAt:     link.CreatedAt,
+		ExpiresAt:     link.ExpiresAt,
+	}
+
+	if err := t.db.WithContext(ctx).Create(&row).Error; err != nil {
+		return fmt.Errorf("insert confirmation link: %w", err)
+	}
+
+	link.ID = row.ID
+
+	return nil
+}
+
+// RevokeConfirmationLinks stamps revoked_at on the Account's links that are neither used nor revoked.
+func (t *transaction) RevokeConfirmationLinks(ctx context.Context, accountID int64, at time.Time) error {
+	err := t.db.WithContext(ctx).
+		Model(&confirmationLinkModel{}).
+		Where("account_id = ? AND used_at IS NULL AND revoked_at IS NULL", accountID).
+		Updates(map[string]any{"revoked_at": at}).
+		Error
+	if err != nil {
+		return fmt.Errorf("revoke confirmation links: %w", err)
+	}
+
+	return nil
+}
+
+// MarkConfirmationLinkUsed stamps used_at with the time the domain set on the link.
+func (t *transaction) MarkConfirmationLinkUsed(ctx context.Context, link *identity.ConfirmationLink) error {
+	err := t.db.WithContext(ctx).
+		Model(&confirmationLinkModel{}).
+		Where("id = ?", link.ID).
+		Updates(map[string]any{"used_at": link.UsedAt}).
+		Error
+	if err != nil {
+		return fmt.Errorf("mark confirmation link used: %w", err)
+	}
+
+	return nil
 }
 
 // CreateGoogleAccount inserts the Account and its Google Identity. The Account gets its ID.
@@ -227,13 +380,36 @@ func toAccount(row accountModel, err error) (*identity.Account, error) {
 	}
 
 	return &identity.Account{
-		ID:               row.ID,
-		Subject:          identity.Subject(row.Subject),
-		Name:             row.Name,
-		Email:            row.Email,
-		EmailConfirmedAt: row.EmailConfirmedAt,
-		PasswordHash:     derefString(row.PasswordHash),
-		PictureURL:       derefString(row.PictureURL),
+		ID:                row.ID,
+		Subject:           identity.Subject(row.Subject),
+		Name:              row.Name,
+		Email:             row.Email,
+		EmailConfirmedAt:  row.EmailConfirmedAt,
+		PasswordHash:      derefString(row.PasswordHash),
+		PictureURL:        derefString(row.PictureURL),
+		SignsInWithGoogle: row.SignsInWithGoogle,
+	}, nil
+}
+
+// toLink maps a row to the domain, and a missing row to identity.ErrConfirmationLinkNotFound.
+func toLink(row confirmationLinkModel, err error) (*identity.ConfirmationLink, error) {
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, identity.ErrConfirmationLinkNotFound
+	}
+	if err != nil {
+		return nil, fmt.Errorf("find confirmation link: %w", err)
+	}
+
+	return &identity.ConfirmationLink{
+		ID:            row.ID,
+		TokenHash:     row.TokenHash,
+		AccountID:     row.AccountID,
+		ClientID:      row.ClientID,
+		AuthRequestID: row.AuthRequestID,
+		CreatedAt:     row.CreatedAt,
+		ExpiresAt:     row.ExpiresAt,
+		UsedAt:        row.UsedAt,
+		RevokedAt:     row.RevokedAt,
 	}, nil
 }
 
