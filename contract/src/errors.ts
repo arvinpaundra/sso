@@ -35,6 +35,11 @@ export class LinkExpired extends Schema.TaggedError<LinkExpired>()(
   "LinkExpired", { message: Schema.String, email: Schema.NullOr(Schema.String) }, { httpApiStatus: 410 }
 ) {}
 
+/** The sign-out confirmation expired, was used, or belongs to another browser: the Person stays signed in. */
+export class SignOutRequestExpired extends Schema.TaggedError<SignOutRequestExpired>()(
+  "SignOutRequestExpired", fields, { httpApiStatus: 410 }
+) {}
+
 export class NotSignedIn extends Schema.TaggedError<NotSignedIn>()("NotSignedIn", fields, { httpApiStatus: 401 }) {}
 
 export class NotFound extends Schema.TaggedError<NotFound>()("NotFound", fields, { httpApiStatus: 404 }) {}

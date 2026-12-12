@@ -9,7 +9,8 @@
     "/keys",
     "/.well-known/openid-configuration",
     "/login/google",
-    "/callback/google"
+    "/callback/google",
+    "/logout"
   ],
   "exclude": []
 }

@@ -501,6 +501,75 @@
           "required": true
         }
       }
+    },
+    "/api/sign-out": {
+      "post": {
+        "tags": [
+          "signOut"
+        ],
+        "operationId": "signOut.signOut",
+        "parameters": [],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "redirect": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "redirect"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "SignOutRequestExpired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignOutRequestExpiredEncoded"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnexpectedEncoded"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "signOutRequestId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": true
+        }
+      }
     }
   },
   "components": {
@@ -525,6 +594,25 @@
           "_tag",
           "message",
           "reference"
+        ],
+        "additionalProperties": false
+      },
+      "SignOutRequestExpiredEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "SignOutRequestExpired"
+            ]
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "_tag",
+          "message"
         ],
         "additionalProperties": false
       },
@@ -686,6 +774,9 @@
     },
     {
       "name": "signUp"
+    },
+    {
+      "name": "signOut"
     }
   ]
 }

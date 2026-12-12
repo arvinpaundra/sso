@@ -11,6 +11,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/cookiejar"
@@ -30,6 +31,7 @@ import (
 	"github.com/go-jose/go-jose/v4"
 	"github.com/go-jose/go-jose/v4/jwt"
 	"go.uber.org/zap"
+	"go.uber.org/zap/zaptest/observer"
 	"gorm.io/gorm"
 )
 
@@ -112,12 +114,16 @@ type Server struct {
 	Mail   *Mailbox
 	VocaID int64
 
+	// Backchannel receives the back-channel logout notices sent to the Clients.
+	Backchannel *Backchannel
+
 	// Browser keeps cookies, sends the proxy's secret and never follows redirects.
 	Browser *http.Client
 	// Bare is Browser without the proxy's secret, as if the origin were called directly.
 	Bare *http.Client
 
 	server *httptest.Server
+	logs   *observer.ObservedLogs
 }
 
 // New starts a Server with Voca registered.
@@ -132,6 +138,8 @@ func New(t *testing.T) *Server {
 	clock := &Clock{now: time.Now().UTC().Truncate(time.Second)}
 	google := newGoogle(t)
 	mailbox := &Mailbox{}
+	backchannel := newBackchannel(t)
+	logCore, logs := observer.New(zap.ErrorLevel)
 
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
@@ -145,6 +153,7 @@ func New(t *testing.T) *Server {
 	t.Cleanup(server.Close)
 
 	handler, err = app.New(app.Deps{
+		Context: t.Context(),
 		Config: config.Config{
 			Issuer:             server.URL,
 			SigningKey:         key,
@@ -153,29 +162,49 @@ func New(t *testing.T) *Server {
 			OriginSecret:       OriginSecret,
 		},
 		DB:              db,
-		Logger:          zap.NewNop(),
+		Logger:          zap.New(logCore),
 		Clock:           clock,
 		Mailer:          mailbox,
 		GoogleEndpoints: google.Endpoints(),
 		GoogleHTTP:      google.server.Client(),
+		LogoutHTTP:      backchannel.server.Client(),
 	})
 	if err != nil {
 		t.Fatalf("app.New error = %v", err)
 	}
 
 	s := &Server{
-		URL:    server.URL,
-		DB:     db,
-		Clock:  clock,
-		Google: google,
-		Mail:   mailbox,
-		server: server,
+		URL:         server.URL,
+		DB:          db,
+		Clock:       clock,
+		Google:      google,
+		Mail:        mailbox,
+		Backchannel: backchannel,
+		server:      server,
+		logs:        logs,
 	}
 	s.Browser = s.newBrowser(t, true)
 	s.Bare = s.newBrowser(t, false)
 	s.VocaID = s.SeedClient(t, VocaClientID, "Voca", VocaSecret, VocaCallback)
 
 	return s
+}
+
+// Errors returns the errors the server logged so far, each with its error field, for failure messages.
+func (s *Server) Errors() []string {
+	var errors []string
+
+	for _, entry := range s.logs.All() {
+		line := entry.Message
+
+		for key, value := range entry.ContextMap() {
+			line += fmt.Sprintf(" %s=%v", key, value)
+		}
+
+		errors = append(errors, line)
+	}
+
+	return errors
 }
 
 func (s *Server) newBrowser(t *testing.T, withSecret bool) *http.Client {
@@ -343,6 +372,27 @@ func (s *Server) SeedClient(t *testing.T, clientID, name, secret, redirectURI st
 	)
 
 	return id
+}
+
+// SetLogoutURIs registers the Client's addresses for after sign-out and, unless backchannel is "", its
+// back-channel logout address.
+func (s *Server) SetLogoutURIs(t *testing.T, clientID int64, postLogout []string, backchannel string) {
+	t.Helper()
+
+	var backchannelURI *string
+	if backchannel != "" {
+		backchannelURI = &backchannel
+	}
+
+	err := s.DB.Exec(
+		`UPDATE clients SET post_logout_redirect_uris = ?, backchannel_logout_uri = ? WHERE id = ?`,
+		"{"+strings.Join(postLogout, ",")+"}",
+		backchannelURI,
+		clientID,
+	).Error
+	if err != nil {
+		t.Fatal(err)
+	}
 }
 
 // Account is a seeded Account.
@@ -562,8 +612,10 @@ func CodeIn(t *testing.T, response Response) string {
 	return code
 }
 
-// IDClaims are the ID token claims the tests read.
+// IDClaims are the ID token claims the tests read. Raw is the ID token itself.
 type IDClaims struct {
+	Raw     string `json:"-"`
+	SID     string `json:"sid"`
 	Subject string `json:"sub"`
 	Email   string `json:"email"`
 	Name    string `json:"name"`
@@ -603,7 +655,7 @@ func (s *Server) Exchange(t *testing.T, code string) IDClaims {
 		t.Fatalf("id_token: %v", err)
 	}
 
-	var claims IDClaims
+	claims := IDClaims{Raw: tokens.IDToken}
 	if err := parsed.UnsafeClaimsWithoutVerification(&claims); err != nil {
 		t.Fatal(err)
 	}

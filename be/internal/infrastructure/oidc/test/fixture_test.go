@@ -98,6 +98,13 @@ func (f *fakeSignIns) RecordClientSignIn(_ context.Context, sessionID, accountID
 	return nil
 }
 
+// fakeSessions gives every SSO Session the same sid.
+type fakeSessions struct{}
+
+func (fakeSessions) SID(_ context.Context, _ int64) (string, error) {
+	return "00000000-0000-4000-8000-000000000000", nil
+}
+
 type fixture struct {
 	db        *gorm.DB
 	clock     *clock
@@ -161,6 +168,7 @@ func newFixture(t *testing.T) fixture {
 		fakeClients{vocaID: vocaID},
 		fakeAccounts{adaID: adaID},
 		&fakeSignIns{},
+		fakeSessions{},
 	)
 	if err != nil {
 		t.Fatalf("NewProvider error = %v", err)

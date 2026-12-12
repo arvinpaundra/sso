@@ -7,7 +7,10 @@ import {
   type NotFound,
   type NotSignedIn,
   type SignedIn,
+  type SignedOut,
   type SignInRequest,
+  type SignOutRequest,
+  type SignOutRequestExpired,
   SsoApi,
   type TooManyAttempts,
   type Unexpected
@@ -25,6 +28,7 @@ export class SsoClient extends Context.Service<SsoClient, {
   ): Effect.Effect<SignedIn, InvalidCredentials | TooManyAttempts | EmailNotConfirmed | AuthRequestExpired | Unexpected>
   readonly me: Effect.Effect<Account, NotSignedIn | Unexpected>
   googleOutcome(authRequestID: string): Effect.Effect<GoogleOutcome, NotFound | Unexpected>
+  signOut(request: SignOutRequest): Effect.Effect<SignedOut, SignOutRequestExpired | Unexpected>
 }>()("sso/SsoClient") {
   static readonly layerHttp = Layer.effect(
     SsoClient,
@@ -37,7 +41,8 @@ export class SsoClient extends Context.Service<SsoClient, {
         // A sign-in opened directly has no Auth Request; Go then reads the outcome from its cookie.
         googleOutcome: (authRequestID) =>
           client.signIn.googleOutcome({ query: authRequestID === "" ? {} : { auth_request_id: authRequestID } })
-            .pipe(Effect.orDie)
+            .pipe(Effect.orDie),
+        signOut: (payload) => client.signOut.signOut({ payload }).pipe(Effect.orDie)
       })
     })
   )

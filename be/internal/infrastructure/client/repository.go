@@ -31,6 +31,9 @@ type clientRow struct {
 	LogoURL      sql.NullString
 	SecretHash   string
 	RedirectURIs textArray `gorm:"type:text[]"`
+
+	PostLogoutRedirectURIs textArray `gorm:"type:text[]"`
+	BackchannelLogoutURI   sql.NullString
 }
 
 func (clientRow) TableName() string {
@@ -81,6 +84,9 @@ func (r *Repository) findLive(ctx context.Context, condition string, arg any) (*
 		LogoURL:      row.LogoURL.String,
 		SecretHash:   row.SecretHash,
 		RedirectURIs: row.RedirectURIs,
+
+		PostLogoutRedirectURIs: row.PostLogoutRedirectURIs,
+		BackchannelLogoutURI:   row.BackchannelLogoutURI.String,
 	}, nil
 }
 

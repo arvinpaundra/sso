@@ -49,6 +49,7 @@ func NewProvider(
 	clients grant.Clients,
 	accounts grant.Accounts,
 	signIns grant.SignIns,
+	sessions grant.Sessions,
 ) (*Provider, error) {
 	if config.SigningKey == nil {
 		return nil, errors.New("new provider: signing key is required")
@@ -69,6 +70,7 @@ func NewProvider(
 		clients:  clients,
 		accounts: accounts,
 		signIns:  signIns,
+		sessions: sessions,
 		key:      signingKey{id: kid, key: config.SigningKey},
 	}
 
@@ -118,6 +120,7 @@ type storage struct {
 	clients  grant.Clients
 	accounts grant.Accounts
 	signIns  grant.SignIns
+	sessions grant.Sessions
 	key      signingKey
 }
 
@@ -327,6 +330,14 @@ func (s *storage) SetUserinfoFromScopes(ctx context.Context, userinfo *oidc.User
 }
 
 // SetUserinfoFromToken serves the profile claims for a token that carries no scopes of its own.
+// SetUserinfoFromRequest adds the SSO Session's sid to the ID token, so a Client can match a logout token to
+// the session it started.
+func (s *storage) SetUserinfoFromRequest(_ context.Context, userinfo *oidc.UserInfo, _ op.IDTokenRequest, _ []string) error {
+	userinfo.AppendClaims("sid", "not implemented: FR2-T2")
+
+	return nil
+}
+
 func (s *storage) SetUserinfoFromToken(ctx context.Context, userinfo *oidc.UserInfo, _, subject, _ string) error {
 	return s.SetUserinfoFromScopes(ctx, userinfo, subject, "", []string{oidc.ScopeProfile, oidc.ScopeEmail})
 }

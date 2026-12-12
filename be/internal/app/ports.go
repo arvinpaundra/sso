@@ -11,6 +11,7 @@ import (
 	"github.com/arvinpaundra/sso/internal/domain/client"
 	"github.com/arvinpaundra/sso/internal/domain/grant"
 	"github.com/arvinpaundra/sso/internal/domain/identity"
+	"github.com/arvinpaundra/sso/internal/domain/session"
 	infragoogle "github.com/arvinpaundra/sso/internal/infrastructure/google"
 )
 
@@ -76,13 +77,18 @@ func (p accountsPort) Profile(ctx context.Context, accountID int64) (grant.Accou
 
 // signInsPort records a Client sign-in in the session and client contexts.
 type signInsPort struct {
-	recordClientSignIn *appsession.RecordClientSignIn
-	recordConnection   *appclient.RecordConnection
+	recordClientSignIn  *appsession.RecordClientSignIn
+	recordSessionClient *appsession.RecordSessionClient
+	recordConnection    *appclient.RecordConnection
 }
 
 func (p signInsPort) RecordClientSignIn(ctx context.Context, sessionID, accountID, clientID int64) error {
 	if err := p.recordClientSignIn.Execute(ctx, sessionID); err != nil {
 		return fmt.Errorf("record client sign-in: %w", err)
+	}
+
+	if err := p.recordSessionClient.Execute(ctx, sessionID, clientID); err != nil {
+		return fmt.Errorf("record session client: %w", err)
 	}
 
 	err := p.recordConnection.Execute(ctx, appclient.RecordConnectionInput{
@@ -94,6 +100,20 @@ func (p signInsPort) RecordClientSignIn(ctx context.Context, sessionID, accountI
 	}
 
 	return nil
+}
+
+// sessionsPort gives the grant context the sid of an SSO Session.
+type sessionsPort struct {
+	sessions session.SessionReader
+}
+
+func (p sessionsPort) SID(ctx context.Context, sessionID int64) (string, error) {
+	found, err := p.sessions.FindByID(ctx, sessionID)
+	if err != nil {
+		return "", err
+	}
+
+	return found.SID, nil
 }
 
 // googleAdapter gives the Google handlers the Person's profile in the identity context's words.

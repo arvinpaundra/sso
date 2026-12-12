@@ -3,9 +3,12 @@
 package app
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
 	appclient "github.com/arvinpaundra/sso/internal/application/client"
 	appgrant "github.com/arvinpaundra/sso/internal/application/grant"
@@ -23,6 +26,7 @@ import (
 	"github.com/arvinpaundra/sso/internal/interfaces/rest/handler/authorize"
 	"github.com/arvinpaundra/sso/internal/interfaces/rest/handler/google"
 	"github.com/arvinpaundra/sso/internal/interfaces/rest/handler/signin"
+	"github.com/arvinpaundra/sso/internal/interfaces/rest/handler/signout"
 	"github.com/arvinpaundra/sso/internal/interfaces/rest/handler/signup"
 	"github.com/arvinpaundra/sso/internal/interfaces/rest/router"
 	"go.uber.org/zap"
@@ -32,22 +36,38 @@ import (
 // loginPath is the sign-in app's page; the provider sends a Person who is not signed in there.
 const loginPath = "/login"
 
+// logoutTimeout bounds one back-channel logout notice, so a slow Client can't hold up the others.
+const logoutTimeout = 5 * time.Second
+
+// logoutInterval is how often the server sends the back-channel logout notices that are due.
+const logoutInterval = time.Second
+
 // Deps are what the server is built from.
 type Deps struct {
-	Config config.Config
-	DB     *gorm.DB
-	Logger *zap.Logger
-	Clock  clock.Clock
-	Mailer identity.Mailer
+	// Context stops the server's background work when it is done.
+	Context context.Context
+	Config  config.Config
+	DB      *gorm.DB
+	Logger  *zap.Logger
+	Clock   clock.Clock
+	Mailer  identity.Mailer
 
 	// GoogleEndpoints and GoogleHTTP locate Google; tests point them at a fake. Zero values mean
 	// Google itself and http.DefaultClient.
 	GoogleEndpoints infragoogle.Endpoints
 	GoogleHTTP      *http.Client
+
+	// LogoutHTTP sends back-channel logout notices to the Clients; tests point it at a fake. Nil means a
+	// client with a short timeout.
+	LogoutHTTP *http.Client
 }
 
 // New returns the server's handler.
 func New(deps Deps) (http.Handler, error) {
+	if deps.Context == nil {
+		return nil, errors.New("new server: context is required")
+	}
+
 	cfg := deps.Config
 
 	clients := infraclient.NewRepository(deps.DB)
@@ -75,9 +95,11 @@ func New(deps Deps) (http.Handler, error) {
 		},
 		accountsPort{getAccount: getAccount},
 		signInsPort{
-			recordClientSignIn: appsession.NewRecordClientSignIn(sessions, sessions, deps.Clock),
-			recordConnection:   appclient.NewRecordConnection(clients, deps.Clock),
+			recordClientSignIn:  appsession.NewRecordClientSignIn(sessions, sessions, deps.Clock),
+			recordSessionClient: appsession.NewRecordSessionClient(sessions, deps.Clock),
+			recordConnection:    appclient.NewRecordConnection(clients, deps.Clock),
 		},
+		sessionsPort{sessions: sessions},
 	)
 	if err != nil {
 		return nil, fmt.Errorf("new server: %w", err)
@@ -122,6 +144,24 @@ func New(deps Deps) (http.Handler, error) {
 		Logger:         deps.Logger,
 	})
 
+	signOut := signout.New(signout.Deps{
+		ResolveSession:      resolveSession,
+		GetAccount:          getAccount,
+		SignOut:             appsession.NewSignOut(sessions, sessions, clients, deps.Clock),
+		StartSignOutRequest: appsession.NewStartSignOutRequest(sessions, clients, deps.Clock),
+		ConfirmSignOut:      appsession.NewConfirmSignOut(sessions, sessions, sessions, sessions, clients, deps.Clock),
+		IDTokenHint:         provider.IDTokenHint,
+		Logger:              deps.Logger,
+	})
+
+	deliverLogouts := appsession.NewDeliverLogouts(
+		infrasession.NewLogoutDeliveries(deps.DB),
+		oidc.NewLogoutNotifier(cfg.Issuer, cfg.SigningKey, newLogoutHTTP(deps), deps.Clock),
+		deps.Clock,
+	)
+
+	go runEvery(deps.Context, logoutInterval, deliverLogouts.Execute, deps.Logger)
+
 	return router.New(
 		deps.Logger,
 		router.Settings{
@@ -137,6 +177,8 @@ func New(deps Deps) (http.Handler, error) {
 			SendLink:       signUp.SendLink,
 			GoogleStart:    googleSignIn.Start,
 			GoogleCallback: googleSignIn.Callback,
+			Logout:         signOut.Logout,
+			SignOut:        signOut.SignOut,
 			Authorize:      authorizeGate,
 			Provider:       provider,
 		},
@@ -164,4 +206,35 @@ func newGoogleClient(deps Deps) *infragoogle.Client {
 		endpoints,
 		httpClient,
 	)
+}
+
+func newLogoutHTTP(deps Deps) *http.Client {
+	if deps.LogoutHTTP != nil {
+		return deps.LogoutHTTP
+	}
+
+	return &http.Client{
+		Timeout: logoutTimeout,
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+}
+
+// runEvery calls work every interval until ctx is done, logging what fails.
+func runEvery(ctx context.Context, interval time.Duration, work func(context.Context) error, logger *zap.Logger) {
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
+
+		if err := work(ctx); err != nil && ctx.Err() == nil {
+			logger.Error("background work failed", zap.Error(err))
+		}
+	}
 }

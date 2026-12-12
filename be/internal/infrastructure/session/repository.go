@@ -23,6 +23,7 @@ func NewRepository(db *gorm.DB) *Repository {
 type model struct {
 	ID         int64      `gorm:"column:id;primaryKey"`
 	IDHash     []byte     `gorm:"column:id_hash"`
+	SID        string     `gorm:"column:sid;<-:false"`
 	AccountID  int64      `gorm:"column:account_id"`
 	CreatedAt  time.Time  `gorm:"column:created_at"`
 	LastUsedAt time.Time  `gorm:"column:last_used_at"`
@@ -37,6 +38,7 @@ func (m model) toDomain() *session.Session {
 	return &session.Session{
 		ID:         m.ID,
 		IDHash:     m.IDHash,
+		SID:        m.SID,
 		AccountID:  m.AccountID,
 		CreatedAt:  m.CreatedAt,
 		LastUsedAt: m.LastUsedAt,

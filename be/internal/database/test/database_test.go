@@ -18,8 +18,11 @@ var schemaTables = []string{
 	"connections",
 	"email_confirmations",
 	"identities",
+	"logout_deliveries",
+	"session_clients",
 	"sessions",
 	"sign_in_failures",
+	"sign_out_requests",
 }
 
 func tables(t *testing.T, db *gorm.DB) []string {

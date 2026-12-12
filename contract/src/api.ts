@@ -1,6 +1,7 @@
 import { HttpApi, OpenApi } from "effect/http-api"
 import { SignInGroup } from "./signIn.ts"
 import { SignUpGroup } from "./signUp.ts"
+import { SignOutGroup } from "./signOut.ts"
 
 /**
  * Our own JSON API. Go implements it; the app calls it through `HttpApiClient.make(SsoApi)`.
@@ -9,6 +10,7 @@ import { SignUpGroup } from "./signUp.ts"
 export class SsoApi extends HttpApi.make("sso")
   .add(SignInGroup)
   .add(SignUpGroup)
+  .add(SignOutGroup)
   .prefix("/api")
   .annotateMerge(OpenApi.annotations({ title: "SSO API" }))
 {}
