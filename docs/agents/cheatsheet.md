@@ -13,6 +13,19 @@ Idioms workers had to discover, added by the decision thread after each feature 
 - HTTP: `httptest.NewRequest` + `httptest.NewRecorder`.
 - Tests live in the package's `test/` folder (package `test`) and see only exported names; export a small accessor (like `router.Patterns`) rather than test from inside the package.
 
+## GORM
+
+- `db.Raw(...).Scan(&b)` can't read a Postgres `bytea` into a `[]byte`; use `db.Raw(...).Row().Scan(&b)`.
+
+## golang.org/x/crypto/bcrypt
+
+- `GenerateFromPassword` refuses a password over 72 bytes, but `CompareHashAndPassword` silently compares only the first 72. Check the length yourself before both.
+
+## Headless sessions
+
+- `gh pr edit`, `git mv` and `git rm` are not allowed: open the PR with its final body, and move or delete files with your file tools.
+- Desktop Chrome won't open a window narrower than about 500px, so a 390px headless screenshot is a 500px layout, cropped. Check phone widths with a device emulator or the CSS breakpoints, not a narrow window.
+
 ## testcontainers-go on Podman
 
 - Podman answers on `/var/run/docker.sock`, so testcontainers finds it with no `DOCKER_HOST`.
