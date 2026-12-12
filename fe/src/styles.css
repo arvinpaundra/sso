@@ -392,8 +392,9 @@ body {
   text-decoration: none;
 }
 
-/* A text-styled button that works like a link. */
-button.back {
+/* A text-styled button, or a link, that works like a link. */
+button.back,
+a.back {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -403,10 +404,12 @@ button.back {
   background: none;
   font-size: var(--small);
   color: var(--muted);
+  text-decoration: none;
   cursor: pointer;
 }
 
-button.back:hover {
+button.back:hover,
+a.back:hover {
   color: var(--ink);
 }
 
