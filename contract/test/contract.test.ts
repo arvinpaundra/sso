@@ -24,6 +24,9 @@ describe("contract", () => {
       "get /api/me",
       "post /api/confirm-email",
       "post /api/confirmation-links",
+      "post /api/reset-links",
+      "post /api/reset-links/check",
+      "post /api/reset-password",
       "post /api/sign-in",
       "post /api/sign-out",
       "post /api/sign-up"

@@ -35,6 +35,11 @@ export class LinkExpired extends Schema.TaggedError<LinkExpired>()(
   "LinkExpired", { message: Schema.String, email: Schema.NullOr(Schema.String) }, { httpApiStatus: 410 }
 ) {}
 
+/** A Reset Link that was used, expired, replaced by a newer one, or never existed. */
+export class ResetLinkExpired extends Schema.TaggedError<ResetLinkExpired>()(
+  "ResetLinkExpired", fields, { httpApiStatus: 410 }
+) {}
+
 /** The sign-out confirmation expired, was used, or belongs to another browser: the Person stays signed in. */
 export class SignOutRequestExpired extends Schema.TaggedError<SignOutRequestExpired>()(
   "SignOutRequestExpired", fields, { httpApiStatus: 410 }
