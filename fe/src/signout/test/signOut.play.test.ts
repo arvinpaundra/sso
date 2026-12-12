@@ -35,7 +35,10 @@ const fakeClient = (service: Partial<SsoClient["Service"]>) =>
 
 const fakeNavigation = Layer.sync(Navigation, () => {
   assigned = []
-  return Navigation.of({ assign: (url) => Effect.sync(() => void assigned.push(url)) })
+  return Navigation.of({
+    assign: (url) => Effect.sync(() => void assigned.push(url)),
+    takeFragment: Effect.succeed("")
+  })
 })
 
 const AppTest = (url: string, client: Partial<SsoClient["Service"]> = {}) =>
