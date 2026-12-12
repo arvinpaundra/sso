@@ -13,6 +13,7 @@ export default defineConfig({
         "/userinfo",
         "/keys",
         "/.well-known/openid-configuration",
+        "/logout",
         "/login/google",
         "/callback/google"
       ].map((path) => [path, go])

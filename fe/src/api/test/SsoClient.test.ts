@@ -1,6 +1,6 @@
-import { InvalidCredentials, NotSignedIn } from "@sso/contract"
+import { InvalidCredentials, NotSignedIn, Unexpected } from "@sso/contract"
 import { assert, it } from "@effect/vitest"
-import { Cause, Effect, Exit, Layer } from "effect"
+import { Effect, Layer } from "effect"
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http"
 import { SsoClient } from "../SsoClient.ts"
 
@@ -42,11 +42,12 @@ it.effect("a visitor who isn't signed in is a failure", () =>
     Effect.provide(answering(401, { _tag: "NotSignedIn", message: "not signed in" }))
   ))
 
-it.effect("an answer the contract doesn't name is a defect", () =>
+it.effect("an answer the contract doesn't name is Unexpected, without a Reference code", () =>
   Effect.gen(function*() {
-    const exit = yield* Effect.exit(signIn)
+    const error = yield* Effect.flip(signIn)
 
-    assert.isTrue(Exit.isFailure(exit) && Cause.hasDies(exit.cause))
+    assert.instanceOf(error, Unexpected)
+    assert.strictEqual((error as Unexpected).reference, "")
   }).pipe(
     Effect.provide(answering(400, { error: "bad request" }))
   ))
