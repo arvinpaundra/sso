@@ -133,6 +133,11 @@ func (r *Repository) Complete(ctx context.Context, id string, accountID, session
 	return nil
 }
 
+// SaveGoogleOutcome records how a Google sign-in for a pending, unexpired Auth Request ended.
+func (r *Repository) SaveGoogleOutcome(ctx context.Context, id string, outcome grant.GoogleOutcome, email string) error {
+	return errors.New("not implemented: google")
+}
+
 // SaveCode stores the hash of an Authorization Code issued for an Auth Request.
 func (r *Repository) SaveCode(ctx context.Context, authRequestID string, codeHash []byte, expiresAt time.Time) error {
 	row := codeRow{
