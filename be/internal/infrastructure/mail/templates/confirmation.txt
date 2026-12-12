@@ -1,0 +1,5 @@
+Hi {{.Name}}, confirm this is your email to finish creating your account.
+
+Confirm email: {{.Link}}
+
+This link works once, for 24 hours. If you didn't create an account, ignore this email and nothing happens.
