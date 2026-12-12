@@ -13,6 +13,7 @@ import (
 	appsession "github.com/arvinpaundra/sso/internal/application/session"
 	"github.com/arvinpaundra/sso/internal/config"
 	"github.com/arvinpaundra/sso/internal/domain/clock"
+	"github.com/arvinpaundra/sso/internal/domain/identity"
 	infraclient "github.com/arvinpaundra/sso/internal/infrastructure/client"
 	infragoogle "github.com/arvinpaundra/sso/internal/infrastructure/google"
 	infragrant "github.com/arvinpaundra/sso/internal/infrastructure/grant"
@@ -22,6 +23,7 @@ import (
 	"github.com/arvinpaundra/sso/internal/interfaces/rest/handler/authorize"
 	"github.com/arvinpaundra/sso/internal/interfaces/rest/handler/google"
 	"github.com/arvinpaundra/sso/internal/interfaces/rest/handler/signin"
+	"github.com/arvinpaundra/sso/internal/interfaces/rest/handler/signup"
 	"github.com/arvinpaundra/sso/internal/interfaces/rest/router"
 	"go.uber.org/zap"
 	"gorm.io/gorm"
@@ -36,6 +38,7 @@ type Deps struct {
 	DB     *gorm.DB
 	Logger *zap.Logger
 	Clock  clock.Clock
+	Mailer identity.Mailer
 
 	// GoogleEndpoints and GoogleHTTP locate Google; tests point them at a fake. Zero values mean
 	// Google itself and http.DefaultClient.
@@ -109,6 +112,8 @@ func New(deps Deps) (http.Handler, error) {
 		Logger:              deps.Logger,
 	})
 
+	signUp := signup.New(signup.Deps{})
+
 	authorizeGate := authorize.New(authorize.Deps{
 		Provider:       provider,
 		ResolveClient:  appclient.NewResolveClient(clients),
@@ -127,6 +132,9 @@ func New(deps Deps) (http.Handler, error) {
 			SignIn:         signIn.SignIn,
 			Me:             signIn.Me,
 			GoogleOutcome:  googleSignIn.Outcome,
+			SignUp:         signUp.SignUp,
+			ConfirmEmail:   signUp.ConfirmEmail,
+			SendLink:       signUp.SendLink,
 			GoogleStart:    googleSignIn.Start,
 			GoogleCallback: googleSignIn.Callback,
 			Authorize:      authorizeGate,

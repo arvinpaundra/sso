@@ -109,6 +109,7 @@ type Server struct {
 	DB     *gorm.DB
 	Clock  *Clock
 	Google *Google
+	Mail   *Mailbox
 	VocaID int64
 
 	// Browser keeps cookies, sends the proxy's secret and never follows redirects.
@@ -130,6 +131,7 @@ func New(t *testing.T) *Server {
 	db := sharedDB(t)
 	clock := &Clock{now: time.Now().UTC().Truncate(time.Second)}
 	google := newGoogle(t)
+	mailbox := &Mailbox{}
 
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
@@ -153,6 +155,7 @@ func New(t *testing.T) *Server {
 		DB:              db,
 		Logger:          zap.NewNop(),
 		Clock:           clock,
+		Mailer:          mailbox,
 		GoogleEndpoints: google.Endpoints(),
 		GoogleHTTP:      google.server.Client(),
 	})
@@ -165,6 +168,7 @@ func New(t *testing.T) *Server {
 		DB:     db,
 		Clock:  clock,
 		Google: google,
+		Mail:   mailbox,
 		server: server,
 	}
 	s.Browser = s.newBrowser(t, true)
