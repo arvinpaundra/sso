@@ -27,6 +27,14 @@ export class AuthRequestExpired extends Schema.TaggedError<AuthRequestExpired>()
   "AuthRequestExpired", fields, { httpApiStatus: 410 }
 ) {}
 
+/**
+ * A Confirmation Link that was used, expired, replaced by a newer one, or never existed.
+ * `email` is the Account's when the link was real, so the page can offer a new one.
+ */
+export class LinkExpired extends Schema.TaggedError<LinkExpired>()(
+  "LinkExpired", { message: Schema.String, email: Schema.NullOr(Schema.String) }, { httpApiStatus: 410 }
+) {}
+
 export class NotSignedIn extends Schema.TaggedError<NotSignedIn>()("NotSignedIn", fields, { httpApiStatus: 401 }) {}
 
 export class NotFound extends Schema.TaggedError<NotFound>()("NotFound", fields, { httpApiStatus: 404 }) {}

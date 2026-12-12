@@ -21,6 +21,9 @@ The bodies are the contract's (`contract/openapi.json`): a success Schema, or a 
 | POST | `/api/sign-in` | public; JSON with the issuer's `Origin` (ADR 27) | 200 `{redirect}`, sets `__Host-sid` | 401 InvalidCredentials, 429 TooManyAttempts, 403 EmailNotConfirmed, 410 AuthRequestExpired, 500 Unexpected |
 | GET | `/api/me` | `__Host-sid` | 200 Account | 401 NotSignedIn; never extends the SSO Session |
 | GET | `/api/google-outcome` | public | 200 GoogleOutcome | `?auth_request_id`, or without it the `__Host-google-outcome` cookie (ADR 32); 404 NotFound |
+| POST | `/api/sign-up` | public; JSON with the issuer's `Origin` | 200 `{email}` | the same answer for an email that already has an Account (ADR 37); 500 Unexpected |
+| POST | `/api/confirm-email` | public; JSON with the issuer's `Origin` | 200 `{redirect}`, sets `__Host-sid` | the Confirmation Link's token (ADRs 35, 36); 410 LinkExpired `{email}` or `{email: null}`, 500 Unexpected |
+| POST | `/api/confirmation-links` | public; JSON with the issuer's `Origin` | 200 `{email}` | always; sends a new link at most once a minute per email (ADR 37); 500 Unexpected |
 
 ## Google (ADRs 15, 29, 31, 32)
 

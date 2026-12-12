@@ -20,6 +20,9 @@ type Handlers struct {
 	SignIn         http.HandlerFunc
 	Me             http.HandlerFunc
 	GoogleOutcome  http.HandlerFunc
+	SignUp         http.HandlerFunc
+	ConfirmEmail   http.HandlerFunc
+	SendLink       http.HandlerFunc
 	GoogleStart    http.HandlerFunc
 	GoogleCallback http.HandlerFunc
 	Authorize      http.Handler
@@ -40,6 +43,9 @@ func routes(settings Settings, h Handlers) []route {
 		{"POST /api/sign-in", middleware.SameOrigin(settings.Issuer)(h.SignIn)},
 		{"GET /api/me", h.Me},
 		{"GET /api/google-outcome", h.GoogleOutcome},
+		{"POST /api/sign-up", middleware.SameOrigin(settings.Issuer)(h.SignUp)},
+		{"POST /api/confirm-email", middleware.SameOrigin(settings.Issuer)(h.ConfirmEmail)},
+		{"POST /api/confirmation-links", middleware.SameOrigin(settings.Issuer)(h.SendLink)},
 
 		{"GET /login/google", h.GoogleStart},
 		{"GET /callback/google", h.GoogleCallback},
