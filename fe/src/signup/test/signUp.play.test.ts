@@ -115,7 +115,7 @@ it.layer(AppTest(fromVoca), { buildPerTest: true })("create your account, sent b
       yield* play.expect(name).toHaveAttribute("placeholder", "Your name")
       yield* play.expect(email).toHaveAttribute("placeholder", "you@example.com")
       yield* play.expect(password).toExist()
-      yield* play.expect(Locator.text("At least 10 characters.")).toExist()
+      yield* play.expect(Locator.text("At least 8 characters.")).toExist()
       yield* play.expect(createAccount).toExist()
       yield* play.expect(Locator.text("Continue with Google")).toExist()
       yield* play.expect(Locator.text("Already have an account?")).toExist()
@@ -132,16 +132,16 @@ it.layer(AppTest(fromVoca), { buildPerTest: true })("create your account, sent b
 
       yield* play.expect(Locator.text("Enter your name.")).toExist()
       yield* play.expect(Locator.text("Enter a valid email address.")).toExist()
-      yield* play.expect(Locator.text("Use at least 10 characters.")).toExist()
+      yield* play.expect(Locator.text("Use at least 8 characters.")).toExist()
 
       yield* play.type(name, "Ada Lovelace")
       yield* play.type(email, "ada@example")
-      yield* play.type(password, "123456789")
+      yield* play.type(password, "1234567")
       yield* play.click(createAccount)
 
       yield* play.expect(Locator.text("Enter your name.")).toBeAbsent()
       yield* play.expect(Locator.text("Enter a valid email address.")).toExist()
-      yield* play.expect(Locator.text("Use at least 10 characters.")).toExist()
+      yield* play.expect(Locator.text("Use at least 8 characters.")).toExist()
       yield* play.expect(name).toHaveValue("Ada Lovelace")
       yield* play.expect(email).toHaveValue("ada@example")
       yield* play.expect(password).toHaveValue("")

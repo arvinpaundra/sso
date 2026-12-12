@@ -98,7 +98,7 @@ A Person signing out of one of our apps expects to be signed out of all of them,
 A Person without a Google account, or who would rather not use it, needs to create an Account with their name, email and a password, and prove the email is theirs.
 
 - **Create an account** on the sign-in page opens a form with Name, Email and Password fields, then **Continue with Google** below it, for the same Client.
-- A password has at least 10 characters.
+- A password has at least 8 characters.
 - Creating the Account sends a confirmation link to the email; the Account can't sign in with its password until the link is opened.
 - The link works once, for 24 hours. Opening it confirms the email, signs the Person in and takes them to the Client they started from.
 - **Send a new link** sends a fresh link, at most once a minute; earlier links stop working.
@@ -106,9 +106,9 @@ A Person without a Google account, or who would rather not use it, needs to crea
 - **Won't:** usernames; choosing a profile picture; checking passwords against breach lists; inviting others.
 
 **Screens**
-- **Create your account** (split): "Create your account" and "One account for every app. You'll continue to **<Client name>** when you're done."; a Name field with placeholder "Your name"; Email ("you@example.com"); Password with the hint "At least 10 characters."; **Create account**; an "or" divider; **Continue with Google**; "Already have an account? Sign in".
+- **Create your account** (split): "Create your account" and "One account for every app. You'll continue to **<Client name>** when you're done."; a Name field with placeholder "Your name"; Email ("you@example.com"); Password with the hint "At least 8 characters."; **Create account**; an "or" divider; **Continue with Google**; "Already have an account? Sign in".
 - Create, pressed: the button reads "Creating account…" with a spinner and is inactive.
-- Create, field errors under the field in red: "Enter your name.", "Enter a valid email address.", "Use at least 10 characters."
+- Create, field errors under the field in red: "Enter your name.", "Enter a valid email address.", "Use at least 8 characters."
 - **Check your email** (single column): "Check your email" and "We sent a link to **<email>**. Open it within 24 hours to finish creating your account."; **Send a new link** (secondary); "Use a different email", which goes back to the form with the name filled in. After sending: the blue notice "We sent a new link. It can take a minute to arrive." and the button stays inactive for 60 seconds.
 - **Link expired** (single column): "This link has expired" and "Confirmation links work once, for 24 hours. Send yourself a new one."; the Email field, filled in; **Send a new link**, which shows Check your email with the notice.
 - Emails carry the brand of the Client the Person started from: its name as the sender and its logo at the top. With no Client, the sender is "Your account team", there is no logo, and "for <Client name>" is left out.
@@ -117,7 +117,7 @@ A Person without a Google account, or who would rather not use it, needs to crea
 
 **Acceptance**
 - **Create an account** on the sign-in page for a Client shows "Create your account" naming that Client, Name, Email and Password, **Create account**, then **Continue with Google** below them.
-- An empty name shows "Enter your name."; an invalid email "Enter a valid email address."; a password under 10 characters "Use at least 10 characters." The name and email stay filled in, the password field is empty, and no Account is created.
+- An empty name shows "Enter your name."; an invalid email "Enter a valid email address."; a password under 8 characters "Use at least 8 characters." The name and email stay filled in, the password field is empty, and no Account is created.
 - Valid details create one Account with an unconfirmed email, send one email "Confirm your email for <Client name>", and show "Check your email" with that address.
 - Signing in with that email and password before the link is opened shows "Confirm your email first".
 - Opening the link within 24 hours confirms the email, signs the Person in and returns them to the Client they started from, with that Account's Subject.
@@ -132,7 +132,7 @@ A Person who forgot their password needs to choose a new one using only their em
 - **Forgot password?** on the sign-in page asks for the email and sends a reset link to it when it has an Account.
 - The page after sending looks the same whether or not the email has an Account.
 - The link works once, for 1 hour; sending again, at most once a minute, makes earlier links stop working.
-- Choosing a new password (at least 10 characters) saves it, confirms the email, ends the Person's sign-ins on every other browser and device, lifts a too-many-attempts lock, and signs them in here.
+- Choosing a new password (at least 8 characters) saves it, confirms the email, ends the Person's sign-ins on every other browser and device, lifts a too-many-attempts lock, and signs them in here.
 - An Account that signs in only with Google gets an email saying so instead of a reset link; no password is added. Accounts are never joined by email.
 - **Won't:** changing the password while signed in; security questions; resetting by text message.
 
@@ -140,7 +140,7 @@ A Person who forgot their password needs to choose a new one using only their em
 - **Reset your password** (split): "Reset your password" and "Enter your account's email. We'll send you a link to choose a new password."; the Email field, filled in from the sign-in page when typed there; **Send reset link**; "Back to sign in".
 - Reset, pressed: the button reads "Sending…" with a spinner and is inactive. Error under the field: "Enter a valid email address."
 - **Check your email** (single column): "Check your email" and "If **<email>** has an account, we sent it a link. It works once, for 1 hour."; **Send again** (secondary), inactive for 60 seconds after each send; "Back to sign in".
-- **Choose a new password** (single column): "Choose a new password" and "For **<email>**."; a New password field with the hint "At least 10 characters."; **Save password**. Pressed: "Saving…" with a spinner. Error: "Use at least 10 characters."
+- **Choose a new password** (single column): "Choose a new password" and "For **<email>**."; a New password field with the hint "At least 8 characters."; **Save password**. Pressed: "Saving…" with a spinner. Error: "Use at least 8 characters."
 - **Password changed**: "Password changed" and "You're signed in. We signed you out on every other browser and device."; **Continue to <Client name>**, or **Done** with no Client.
 - **Link expired**: "This link has expired" and "Reset links work once, for 1 hour."; **Send a new link**, which opens Reset your password; "Back to sign in".
 - Email **"Reset your password for <Client name>"** (branded as in FR-3): "Hi <name>, we got a request to reset the password for your account."; a **Choose a new password** button; "This link works once, for 1 hour. If you didn't ask for this, ignore this email: your password stays the same."
@@ -152,7 +152,7 @@ A Person who forgot their password needs to choose a new one using only their em
 - A valid email shows "Check your email" whether or not it has an Account; an Account with a password receives "Reset your password for <Client name>", an Account that signs in only with Google receives "Your account signs in with Google", and any other email receives nothing.
 - **Send again** is inactive for 60 seconds after each send; each send makes earlier links stop working.
 - Opening a valid link shows "Choose a new password" with the Account's email.
-- A new password under 10 characters shows "Use at least 10 characters." and changes nothing.
+- A new password under 8 characters shows "Use at least 8 characters." and changes nothing.
 - Saving a valid password shows "Password changed"; the old password no longer works, the new one does, and the Person's sign-ins in other browsers have ended.
 - After a reset, **Continue to <Client name>** returns the Person to the Client they started from, signed in; with no Client it reads **Done** and shows "You're signed in".
 - Opening the link a second time, after 1 hour, or after a newer link was sent shows "This link has expired".

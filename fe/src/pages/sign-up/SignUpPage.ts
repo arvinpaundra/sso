@@ -33,11 +33,11 @@ export const SignUpForm = Validation.make({
   },
   password: {
     value: Schema.Redacted(Schema.String),
-    required: "Use at least 10 characters.",
+    required: "Use at least 8 characters.",
     rules: [
       [
         (password) => Option.isSome(decodeNewPassword(Redacted.value(password))),
-        "Use at least 10 characters."
+        "Use at least 8 characters."
       ]
     ]
   }
@@ -320,7 +320,7 @@ export const SignUpPageNoDeps = Html.component({
               .value(Redacted.value(model.form.values.password))
               .disabled(model.submitting)
               .on("input", ({ value }) => SignUpMessage.UpdatedPassword({ value: Redacted.make(value) })),
-            h.p.class("hint").children("At least 10 characters."),
+            h.p.class("hint").children("At least 8 characters."),
             passwordError === undefined ? null : h.p.class("err").children(passwordError)
           ),
           model.submitting

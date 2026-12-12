@@ -165,8 +165,8 @@ func validEmail(email string) bool {
 	return utf8.RuneCountInString(email) <= 254 && emailPattern.MatchString(email)
 }
 
-// validNewPassword requires at least 10 characters, counted as code points, and at most 72 bytes:
+// validNewPassword requires at least 8 characters, counted as code points, and at most 72 bytes:
 // bcrypt reads no further, so a longer password would be silently cut.
 func validNewPassword(password string) bool {
-	return utf8.RuneCountInString(password) >= 10 && len(password) <= 72
+	return utf8.RuneCountInString(password) >= 8 && len(password) <= 72
 }
