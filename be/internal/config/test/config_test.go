@@ -43,6 +43,8 @@ func setValid(t *testing.T) *ecdsa.PrivateKey {
 	t.Setenv("SSO_GOOGLE_CLIENT_ID", "google-client")
 	t.Setenv("SSO_GOOGLE_CLIENT_SECRET", "google-secret")
 	t.Setenv("SSO_ORIGIN_SECRET", strings.Repeat("s", 32))
+	t.Setenv("SSO_RESEND_API_KEY", "re_test_key")
+	t.Setenv("SSO_MAIL_FROM", "no-reply@example.com")
 
 	cert, certKey := selfSigned(t)
 	t.Setenv("SSO_TLS_CERT", cert)
@@ -74,6 +76,12 @@ func TestLoad(t *testing.T) {
 	if got.OriginSecret != strings.Repeat("s", 32) {
 		t.Errorf("OriginSecret = %q", got.OriginSecret)
 	}
+	if got.ResendAPIKey != "re_test_key" {
+		t.Errorf("ResendAPIKey = %q", got.ResendAPIKey)
+	}
+	if got.MailFrom != "no-reply@example.com" {
+		t.Errorf("MailFrom = %q", got.MailFrom)
+	}
 	if got.TLS == nil || len(got.TLS.Certificates) != 1 {
 		t.Fatalf("TLS = %v, want the certificate from SSO_TLS_CERT and SSO_TLS_KEY", got.TLS)
 	}
@@ -92,6 +100,8 @@ func TestLoadMissing(t *testing.T) {
 		"SSO_ORIGIN_SECRET",
 		"SSO_TLS_CERT",
 		"SSO_TLS_KEY",
+		"SSO_RESEND_API_KEY",
+		"SSO_MAIL_FROM",
 	}
 
 	for _, name := range names {
@@ -136,6 +146,8 @@ func TestLoadInvalid(t *testing.T) {
 		{"TLS certificate not PEM", "SSO_TLS_CERT", "not a certificate"},
 		{"TLS key not PEM", "SSO_TLS_KEY", "not a key"},
 		{"TLS key of another certificate", "SSO_TLS_KEY", otherKey(t)},
+		{"mail from not an address", "SSO_MAIL_FROM", "no-reply"},
+		{"mail from with a name", "SSO_MAIL_FROM", "Accounts <no-reply@example.com>"},
 	}
 
 	for _, tt := range tests {

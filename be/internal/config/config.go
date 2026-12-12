@@ -43,6 +43,8 @@ type Config struct {
 	GoogleClientSecret string
 	OriginSecret       string // the proxy proves itself with it; only requests carrying it reach the handlers
 	TLS                *tls.Config
+	ResendAPIKey       string
+	MailFrom           string // a bare address; each email sets its own sender name
 }
 
 // Load reads every setting from the SSO_* environment variables.
@@ -94,6 +96,10 @@ func Load() (Config, error) {
 		return Config{}, err
 	}
 
+	if err := loadMail(v); err != nil {
+		return Config{}, err
+	}
+
 	return Config{
 		DatabaseURL:        databaseURL,
 		Issuer:             issuer,
@@ -129,6 +135,10 @@ func loadTLS(v *viper.Viper, issuer string) (*tls.Config, error) {
 		Certificates: []tls.Certificate{pair},
 		MinVersion:   tls.VersionTLS12,
 	}, nil
+}
+
+func loadMail(_ *viper.Viper) error {
+	return errors.New("not implemented: FR3-T2")
 }
 
 // LoadDatabaseURL reads only SSO_DATABASE_URL, for commands that need nothing else.
