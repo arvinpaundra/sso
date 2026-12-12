@@ -21,6 +21,7 @@ const (
 type Session struct {
 	ID         int64
 	IDHash     []byte
+	SID        string // names the Session to Clients; the database sets it
 	AccountID  int64
 	CreatedAt  time.Time
 	LastUsedAt time.Time

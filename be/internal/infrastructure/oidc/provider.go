@@ -49,6 +49,7 @@ func NewProvider(
 	clients grant.Clients,
 	accounts grant.Accounts,
 	signIns grant.SignIns,
+	sessions grant.Sessions,
 ) (*Provider, error) {
 	if config.SigningKey == nil {
 		return nil, errors.New("new provider: signing key is required")
@@ -69,6 +70,7 @@ func NewProvider(
 		clients:  clients,
 		accounts: accounts,
 		signIns:  signIns,
+		sessions: sessions,
 		key:      signingKey{id: kid, key: config.SigningKey},
 	}
 
@@ -118,6 +120,7 @@ type storage struct {
 	clients  grant.Clients
 	accounts grant.Accounts
 	signIns  grant.SignIns
+	sessions grant.Sessions
 	key      signingKey
 }
 

@@ -37,18 +37,19 @@ var restCmd = &cobra.Command{
 			return err
 		}
 
+		ctx, stop := signal.NotifyContext(cmd.Context(), syscall.SIGINT, syscall.SIGTERM)
+		defer stop()
+
 		handler, err := app.New(app.Deps{
-			Config: cfg,
-			DB:     db,
-			Logger: logger,
-			Clock:  clock.System{},
+			Context: ctx,
+			Config:  cfg,
+			DB:      db,
+			Logger:  logger,
+			Clock:   clock.System{},
 		})
 		if err != nil {
 			return err
 		}
-
-		ctx, stop := signal.NotifyContext(cmd.Context(), syscall.SIGINT, syscall.SIGTERM)
-		defer stop()
 
 		server := &http.Server{
 			Addr:              ":" + port,

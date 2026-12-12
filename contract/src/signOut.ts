@@ -1,0 +1,31 @@
+import { Schema } from "effect"
+import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api"
+import { SignOutRequestExpired, Unexpected } from "./errors.ts"
+
+// ───── Schemas ─────
+
+/** The id of a Sign-out Request, as Go puts it in `/sign-out?sign_out_request_id=`. */
+export const SignOutRequestID = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(64))
+
+/**
+ * Without `signOutRequestId` the Person signed out from "You're signed in", or after a confirmation
+ * page expired.
+ */
+export const SignOutRequest = Schema.Struct({
+  signOutRequestId: Schema.optionalKey(SignOutRequestID)
+})
+export type SignOutRequest = typeof SignOutRequest.Type
+
+/** Where the browser goes next: the Client's address for after sign-out, or `/signed-out`. */
+export const SignedOut = Schema.Struct({ redirect: Schema.String })
+export type SignedOut = typeof SignedOut.Type
+
+// ───── Endpoints ─────
+
+export class SignOutGroup extends HttpApiGroup.make("signOut").add(
+  HttpApiEndpoint.post("signOut", "/sign-out", {
+    payload: SignOutRequest,
+    success: SignedOut,
+    error: [SignOutRequestExpired, Unexpected]
+  })
+) {}

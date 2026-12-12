@@ -17,14 +17,17 @@ var (
 	ErrBadClientSecret       = errors.New("client secret does not match")
 )
 
-// Client is a registered app. SecretHash is the hex SHA-256 of its secret.
+// Client is a registered app. SecretHash is the hex SHA-256 of its secret. BackchannelLogoutURI is ""
+// when the Client takes no back-channel logout notices.
 type Client struct {
-	ID           int64
-	ClientID     string
-	Name         string
-	LogoURL      string
-	SecretHash   string
-	RedirectURIs []string
+	ID                     int64
+	ClientID               string
+	Name                   string
+	LogoURL                string
+	SecretHash             string
+	RedirectURIs           []string
+	PostLogoutRedirectURIs []string
+	BackchannelLogoutURI   string
 }
 
 // HasRedirectURI reports whether uri is one of the registered redirect URIs.

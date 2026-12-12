@@ -102,3 +102,8 @@ type Accounts interface {
 type SignIns interface {
 	RecordClientSignIn(ctx context.Context, sessionID, accountID, clientID int64) error
 }
+
+// Sessions is the port to the session context: the sid that names an SSO Session to Clients.
+type Sessions interface {
+	SID(ctx context.Context, sessionID int64) (string, error)
+}

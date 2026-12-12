@@ -17,7 +17,8 @@ export const allowList: ReadonlyArray<string> = [
   "/keys",
   "/.well-known/openid-configuration",
   "/login/google",
-  "/callback/google"
+  "/callback/google",
+  "/logout"
 ]
 
 const allowed = (pathname: string): boolean =>
