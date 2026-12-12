@@ -1,5 +1,9 @@
 import {
   type Account,
+  type LinkExpired,
+  type LinkSent,
+  type SendLinkRequest,
+  type SignUpRequest,
   type AuthRequestExpired,
   type EmailNotConfirmed,
   type GoogleOutcome,
@@ -39,6 +43,9 @@ export class SsoClient extends Context.Service<SsoClient, {
   readonly me: Effect.Effect<Account, NotSignedIn | Unexpected>
   googleOutcome(authRequestID: string): Effect.Effect<GoogleOutcome, NotFound | Unexpected>
   signOut(request: SignOutRequest): Effect.Effect<SignedOut, SignOutRequestExpired | Unexpected>
+  signUp(request: SignUpRequest): Effect.Effect<LinkSent, Unexpected>
+  confirmEmail(token: string): Effect.Effect<SignedIn, LinkExpired | Unexpected>
+  sendLink(request: SendLinkRequest): Effect.Effect<LinkSent, Unexpected>
 }>()("sso/SsoClient") {
   static readonly layerHttp = Layer.effect(
     SsoClient,
@@ -52,7 +59,10 @@ export class SsoClient extends Context.Service<SsoClient, {
         googleOutcome: (authRequestID) =>
           client.signIn.googleOutcome({ query: authRequestID === "" ? {} : { auth_request_id: authRequestID } })
             .pipe(dieUnlessNamed),
-        signOut: (payload) => client.signOut.signOut({ payload }).pipe(dieUnlessNamed)
+        signOut: (payload) => client.signOut.signOut({ payload }).pipe(dieUnlessNamed),
+        signUp: (payload) => client.signUp.signUp({ payload }).pipe(dieUnlessNamed),
+        confirmEmail: (token) => client.signUp.confirmEmail({ payload: { token } }).pipe(dieUnlessNamed),
+        sendLink: (payload) => client.signUp.sendLink({ payload }).pipe(dieUnlessNamed)
       })
     })
   )

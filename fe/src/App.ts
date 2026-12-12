@@ -2,10 +2,12 @@ import { Router, UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { Effect, Schema } from "effect"
 import { HomePage } from "./pages/HomePage.ts"
+import { ConfirmEmailPage } from "./pages/confirm-email/ConfirmEmailPage.ts"
 import { ErrorPage } from "./pages/error/ErrorPage.ts"
 import { GooglePage } from "./pages/google/GooglePage.ts"
 import { InvalidLinkPage } from "./pages/invalid-link/InvalidLinkPage.ts"
 import { LoginPage } from "./pages/login/LoginPage.ts"
+import { SignUpPage } from "./pages/sign-up/SignUpPage.ts"
 import { AppRoute } from "./routes.ts"
 
 const AppProps = Schema.Struct({ route: AppRoute })
@@ -51,6 +53,16 @@ export const App = Html.component({
               clientId: route.search.client_id
             }
           }),
+        SignUp: (route) =>
+          SignUpPage(h, {
+            key: "sign-up",
+            props: {
+              authRequestId: route.search.auth_request_id,
+              clientId: route.search.client_id,
+              email: route.search.email
+            }
+          }),
+        ConfirmEmail: () => ConfirmEmailPage(h, { key: "confirm-email" }),
         InvalidLink: (route) =>
           InvalidLinkPage(h, {
             key: "invalid-link",
