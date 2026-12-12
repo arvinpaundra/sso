@@ -448,6 +448,11 @@ button.back:hover {
   color: var(--muted);
 }
 
+.hint {
+  font-size: var(--small);
+  color: var(--muted);
+}
+
 .ref code {
   font-family: var(--f-mono);
 }

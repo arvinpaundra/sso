@@ -5,6 +5,7 @@ import {
   InvalidCredentials,
   TooManyAttempts,
   Unexpected,
+  type SendLinkRequest,
   type SignInRequest
 } from "@sso/contract"
 import { Command, Component, UiSchema, Validation } from "@effect/ui"
@@ -12,6 +13,7 @@ import { Html } from "@effect/ui/html"
 import { Effect, Option, Redacted, Schema } from "effect"
 import { brandFor } from "../../brands.ts"
 import { SsoClient } from "../../api/SsoClient.ts"
+import { NewLinkNotice } from "../../components/CheckYourEmail.ts"
 import { GoogleMark, SplitLayout, SoloLayout, Reference } from "../../components/Layouts.ts"
 import { Navigation } from "../../navigation/Navigation.ts"
 import { withQuery } from "../../navigation/AppNavigation.ts"
@@ -44,7 +46,11 @@ export const LoginMessage = UiSchema.TaggedEnum({
   ClickedContinueWithGoogle: {},
   ClickedBackToSignIn: {},
   SucceededSignIn: { redirect: Schema.String },
-  FailedSignIn: { failure: SignInFailure }
+  FailedSignIn: { failure: SignInFailure },
+  ClickedSendNewLink: { email: Schema.String },
+  SentNewLink: {},
+  CooldownEnded: {},
+  FailedSendNewLink: { failure: Unexpected }
 })
 
 /** Sends the sign-in to Go. The password leaves the browser here, and only here. */
@@ -78,6 +84,38 @@ export class SignIn extends Command.Service<SignIn>()("signin/SignIn", {
   )
 }
 
+/** Sends a new Confirmation Link to the Account's email, for the Person who hasn't confirmed it yet. */
+export class SendNewLink extends Command.Service<SendNewLink>()("signin/SendNewLink", {
+  args: {
+    authRequestId: Schema.String,
+    email: Schema.String
+  },
+  success: LoginMessage
+}) {
+  static readonly layer = this.toLayer(
+    Effect.gen(function*() {
+      const sso = yield* SsoClient
+      return ({ authRequestId, email }) => {
+        const request: SendLinkRequest = {
+          email,
+          ...(authRequestId === "" ? {} : { authRequestId })
+        }
+
+        return sso.sendLink(request).pipe(
+          Effect.match({
+            onSuccess: () => LoginMessage.SentNewLink(),
+            onFailure: (failure) => LoginMessage.FailedSendNewLink({ failure })
+          })
+        )
+      }
+    })
+  )
+}
+
+/** The send button stays inactive for a minute after a send. */
+const Cooldown = Command.make("signin/Cooldown", {}, () =>
+  Effect.sleep("60 seconds").pipe(Effect.as(LoginMessage.CooldownEnded())))
+
 /** Moves the browser to a URL outside the app: the provider's callback, or `/login/google`. */
 export class AssignLocation extends Command.Service<AssignLocation>()("signin/AssignLocation", {
   args: { url: Schema.String }
@@ -103,7 +141,9 @@ export const LoginPageNoDeps = Html.component({
     form: SignInForm.State,
     submitting: Schema.Boolean,
     redirecting: Schema.Boolean,
-    failure: Schema.NullOr(SignInFailure)
+    failure: Schema.NullOr(SignInFailure),
+    noticeShown: Schema.Boolean,
+    sendable: Schema.Boolean
   }),
   message: LoginMessage
 }).make({
@@ -114,7 +154,9 @@ export const LoginPageNoDeps = Html.component({
     form: SignInForm.init({ email: $.props.email, password: Redacted.make("") }),
     submitting: false,
     redirecting: false,
-    failure: null
+    failure: null,
+    noticeShown: false,
+    sendable: true
   }),
   update: {
     UpdatedEmail: ($, { value }) =>
@@ -147,6 +189,8 @@ export const LoginPageNoDeps = Html.component({
     ClickedBackToSignIn: ($) =>
       $.evolve({
         failure: null,
+        noticeShown: false,
+        sendable: true,
         form: SignInForm.init({ email: $.model.form.values.email, password: Redacted.make("") })
       }),
     SucceededSignIn: ($, { redirect }) =>
@@ -157,8 +201,18 @@ export const LoginPageNoDeps = Html.component({
       $.evolve({
         submitting: false,
         failure,
+        noticeShown: false,
+        sendable: true,
         form: SignInForm.init({ email: $.model.form.values.email, password: Redacted.make("") })
-      })
+      }),
+    ClickedSendNewLink: ($, { email }) =>
+      $.evolve({ noticeShown: true, sendable: false })
+        .run(SendNewLink.make({ authRequestId: $.model.authRequestId, email }), Cooldown.make()),
+    SentNewLink: ($) => $.model,
+    CooldownEnded: ($) =>
+      $.evolve({ sendable: true }),
+    FailedSendNewLink: ($, { failure }) =>
+      $.evolve({ failure, noticeShown: false, sendable: true })
   },
   view: (h, model) => {
     const brand = brandFor(model.clientId)
@@ -176,7 +230,13 @@ export const LoginPageNoDeps = Html.component({
               ? " when you created your account. Open it to finish, and you'll be signed in."
               : ` when you created your account. Open it to finish, and you'll be signed in to ${brand.name}.`
           ),
-          h.button.attr("type", "button").class("btn btn-secondary").disabled(true).children("Send a new link"),
+          model.noticeShown ? NewLinkNotice(h) : null,
+          h.button
+            .attr("type", "button")
+            .class("btn btn-secondary")
+            .disabled(!model.sendable)
+            .on("click", LoginMessage.ClickedSendNewLink({ email: failure.email }))
+            .children("Send a new link"),
           h.button
             .attr("type", "button")
             .class("back")
@@ -297,5 +357,5 @@ export const LoginPageNoDeps = Html.component({
 // The commands are provided here, so the page is complete for `App`. `Navigation` and
 // `SsoClient` come from the entry module, as the app's platform services.
 export const LoginPage = LoginPageNoDeps.pipe(
-  Component.provide([SignIn.layer, AssignLocation.layer])
+  Component.provide([SignIn.layer, AssignLocation.layer, SendNewLink.layer])
 )
