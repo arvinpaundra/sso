@@ -240,6 +240,86 @@ func TestClientSignInOnEndedSession(t *testing.T) {
 	}
 }
 
+func TestRevokeAccountSessionsLeavesEndedSessionsAsTheyWere(t *testing.T) {
+	f := newFixture(t)
+	ended := f.mustStart(t)
+	live := f.mustStart(t)
+
+	var clientID int64
+	err := f.db.
+		Raw(`INSERT INTO clients (client_id, name, secret_hash, redirect_uris, backchannel_logout_uri)
+		     VALUES ('cli_backchannel', 'Backchannel', 'hash', '{}', 'https://app.example.com/logout')
+		     RETURNING id`).
+		Scan(&clientID).
+		Error
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	endedAt := f.clock.now.Add(-time.Hour)
+	if err := f.db.Exec(`UPDATE sessions SET revoked_at = ? WHERE id = ?`, endedAt, ended.ID).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	for _, id := range []int64{ended.ID, live.ID} {
+		err := f.db.
+			Exec(`INSERT INTO session_clients (session_id, client_id, first_signed_in_at) VALUES (?, ?, ?)`,
+				id, clientID, f.clock.now).
+			Error
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	f.clock.Advance(time.Minute)
+
+	err = f.db.Transaction(func(tx *gorm.DB) error {
+		return infrasession.RevokeAccountSessions(tx, f.accountID, f.clock.now)
+	})
+	if err != nil {
+		t.Fatalf("RevokeAccountSessions error = %v", err)
+	}
+
+	var endedRevokedAt time.Time
+	err = f.db.
+		Raw(`SELECT revoked_at FROM sessions WHERE id = ?`, ended.ID).
+		Scan(&endedRevokedAt).
+		Error
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !endedRevokedAt.Equal(endedAt) {
+		t.Errorf("an ended session's revoked_at = %v, want it left at %v", endedRevokedAt, endedAt)
+	}
+
+	owed := func(id int64) int64 {
+		t.Helper()
+
+		var sid string
+		if err := f.db.Raw(`SELECT sid FROM sessions WHERE id = ?`, id).Scan(&sid).Error; err != nil {
+			t.Fatal(err)
+		}
+
+		var count int64
+		err := f.db.
+			Raw(`SELECT count(*) FROM logout_deliveries WHERE sid = ?`, sid).
+			Scan(&count).
+			Error
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		return count
+	}
+
+	if got := owed(ended.ID); got != 0 {
+		t.Errorf("logout notices owed for an already ended session = %d, want 0", got)
+	}
+	if got := owed(live.ID); got != 1 {
+		t.Errorf("logout notices owed for the live session = %d, want 1", got)
+	}
+}
+
 func TestRevokedSession(t *testing.T) {
 	f := newFixture(t)
 	started := f.mustStart(t)

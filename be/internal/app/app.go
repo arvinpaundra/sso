@@ -146,6 +146,13 @@ func New(deps Deps) (http.Handler, error) {
 		Logger:              deps.Logger,
 	})
 
+	redirectAfterSignIn := appgrant.NewRedirectAfterSignIn(
+		completeAuthRequest,
+		appclient.NewGetClient(clients),
+		provider.CallbackURL,
+		cfg.Issuer,
+	)
+
 	signUp := signup.New(signup.Deps{
 		SignUp: appidentity.NewSignUp(
 			unitOfWork,
@@ -164,10 +171,7 @@ func New(deps Deps) (http.Handler, error) {
 			cfg.Issuer,
 		),
 		StartSession:        startSession,
-		CompleteAuthRequest: completeAuthRequest,
-		GetClient:           appclient.NewGetClient(clients),
-		CallbackURL:         provider.CallbackURL,
-		Issuer:              cfg.Issuer,
+		RedirectAfterSignIn: redirectAfterSignIn,
 		Logger:              deps.Logger,
 	})
 
@@ -190,8 +194,19 @@ func New(deps Deps) (http.Handler, error) {
 	})
 
 	resetPassword := reset.New(reset.Deps{
-		Background: newBackground(deps),
-		Logger:     deps.Logger,
+		SendResetLink: appidentity.NewSendResetLink(
+			unitOfWork,
+			deps.Clock,
+			deps.Mailer,
+			identityClients,
+			cfg.Issuer,
+		),
+		CheckResetLink:      appidentity.NewCheckResetLink(unitOfWork, deps.Clock),
+		ResetPassword:       appidentity.NewResetPassword(unitOfWork, hasher, deps.Clock),
+		StartSession:        startSession,
+		RedirectAfterSignIn: redirectAfterSignIn,
+		Background:          newBackground(deps),
+		Logger:              deps.Logger,
 	})
 
 	deliverLogouts := appsession.NewDeliverLogouts(
