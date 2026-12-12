@@ -4,11 +4,13 @@ package config
 import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
+	"crypto/tls"
 	"crypto/x509"
 	"encoding/pem"
 	"errors"
 	"fmt"
 	"net/url"
+	"strings"
 
 	"github.com/spf13/viper"
 )
@@ -26,6 +28,8 @@ const (
 	envGoogleClientID     = "SSO_GOOGLE_CLIENT_ID"
 	envGoogleClientSecret = "SSO_GOOGLE_CLIENT_SECRET"
 	envOriginSecret       = "SSO_ORIGIN_SECRET"
+	envTLSCert            = "SSO_TLS_CERT"
+	envTLSKey             = "SSO_TLS_KEY"
 
 	minOriginSecretBytes = 32
 )
@@ -38,6 +42,7 @@ type Config struct {
 	GoogleClientID     string
 	GoogleClientSecret string
 	OriginSecret       string // the proxy proves itself with it; only requests carrying it reach the handlers
+	TLS                *tls.Config
 }
 
 // Load reads every setting from the SSO_* environment variables.
@@ -84,6 +89,11 @@ func Load() (Config, error) {
 		return Config{}, fmt.Errorf("%w: %s must be at least %d bytes", ErrInvalid, envOriginSecret, minOriginSecretBytes)
 	}
 
+	tlsConfig, err := loadTLS(v, issuer)
+	if err != nil {
+		return Config{}, err
+	}
+
 	return Config{
 		DatabaseURL:        databaseURL,
 		Issuer:             issuer,
@@ -91,6 +101,33 @@ func Load() (Config, error) {
 		GoogleClientID:     googleClientID,
 		GoogleClientSecret: googleClientSecret,
 		OriginSecret:       originSecret,
+		TLS:                tlsConfig,
+	}, nil
+}
+
+func loadTLS(v *viper.Viper, issuer string) (*tls.Config, error) {
+	if !strings.HasPrefix(issuer, "https://") {
+		return nil, nil
+	}
+
+	certPEM, err := required(v, envTLSCert)
+	if err != nil {
+		return nil, err
+	}
+
+	keyPEM, err := required(v, envTLSKey)
+	if err != nil {
+		return nil, err
+	}
+
+	pair, err := tls.X509KeyPair([]byte(certPEM), []byte(keyPEM))
+	if err != nil {
+		return nil, fmt.Errorf("%w: %s and %s must be a PEM certificate and its matching key", ErrInvalid, envTLSCert, envTLSKey)
+	}
+
+	return &tls.Config{
+		Certificates: []tls.Certificate{pair},
+		MinVersion:   tls.VersionTLS12,
 	}, nil
 }
 
