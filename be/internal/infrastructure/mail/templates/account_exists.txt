@@ -1,0 +1,8 @@
+Hi {{.Name}}, someone tried to create an account with this email, but you already have one.{{if .SignsInWithGoogle}} It signs in with Google.{{end}}
+
+Sign in: {{.SignInLink}}
+
+Forgot your password? Reset it.
+{{.ResetLink}}
+
+If this wasn't you, ignore this email: your account hasn't changed.

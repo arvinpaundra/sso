@@ -9,6 +9,7 @@ import (
 	"encoding/pem"
 	"errors"
 	"fmt"
+	"net/mail"
 	"net/url"
 	"strings"
 
@@ -30,6 +31,8 @@ const (
 	envOriginSecret       = "SSO_ORIGIN_SECRET"
 	envTLSCert            = "SSO_TLS_CERT"
 	envTLSKey             = "SSO_TLS_KEY"
+	envResendAPIKey       = "SSO_RESEND_API_KEY"
+	envMailFrom           = "SSO_MAIL_FROM"
 
 	minOriginSecretBytes = 32
 )
@@ -43,6 +46,8 @@ type Config struct {
 	GoogleClientSecret string
 	OriginSecret       string // the proxy proves itself with it; only requests carrying it reach the handlers
 	TLS                *tls.Config
+	ResendAPIKey       string
+	MailFrom           string // a bare address; each email sets its own sender name
 }
 
 // Load reads every setting from the SSO_* environment variables.
@@ -94,6 +99,11 @@ func Load() (Config, error) {
 		return Config{}, err
 	}
 
+	resendAPIKey, mailFrom, err := loadMail(v)
+	if err != nil {
+		return Config{}, err
+	}
+
 	return Config{
 		DatabaseURL:        databaseURL,
 		Issuer:             issuer,
@@ -102,6 +112,8 @@ func Load() (Config, error) {
 		GoogleClientSecret: googleClientSecret,
 		OriginSecret:       originSecret,
 		TLS:                tlsConfig,
+		ResendAPIKey:       resendAPIKey,
+		MailFrom:           mailFrom,
 	}, nil
 }
 
@@ -129,6 +141,27 @@ func loadTLS(v *viper.Viper, issuer string) (*tls.Config, error) {
 		Certificates: []tls.Certificate{pair},
 		MinVersion:   tls.VersionTLS12,
 	}, nil
+}
+
+// loadMail reads the Resend API key and the sender's address; the address must be bare, because
+// each email sets its own sender name.
+func loadMail(v *viper.Viper) (string, string, error) {
+	apiKey, err := required(v, envResendAPIKey)
+	if err != nil {
+		return "", "", err
+	}
+
+	from, err := required(v, envMailFrom)
+	if err != nil {
+		return "", "", err
+	}
+
+	address, err := mail.ParseAddress(from)
+	if err != nil || address.Name != "" || address.Address != from {
+		return "", "", fmt.Errorf("%w: %s must be a bare address such as no-reply@example.com", ErrInvalid, envMailFrom)
+	}
+
+	return apiKey, from, nil
 }
 
 // LoadDatabaseURL reads only SSO_DATABASE_URL, for commands that need nothing else.

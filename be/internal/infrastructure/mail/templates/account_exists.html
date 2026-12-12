@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>You already have an account</title>
+</head>
+<body style="margin: 0; padding: 24px; font-family: sans-serif; color: #111827;">
+{{if .Brand.LogoURL}}<img src="{{.Brand.LogoURL}}" alt="{{.Brand.Name}}" height="40" style="display: block; margin-bottom: 24px;">{{end}}
+<p>Hi {{.Name}}, someone tried to create an account with this email, but you already have one.{{if .SignsInWithGoogle}} It signs in with Google.{{end}}</p>
+<p><a href="{{.SignInLink}}" style="display: inline-block; padding: 12px 20px; background: #111827; color: #ffffff; text-decoration: none; border-radius: 6px;">Sign in</a></p>
+<p>Forgot your password? <a href="{{.ResetLink}}">Reset it.</a> If this wasn't you, ignore this email: your account hasn't changed.</p>
+</body>
+</html>
