@@ -3,6 +3,7 @@ package session
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/arvinpaundra/sso/internal/domain/session"
@@ -43,6 +44,10 @@ func (r *Repository) Revoke(ctx context.Context, id int64, at time.Time) error {
 	return r.db.
 		WithContext(ctx).
 		Transaction(func(tx *gorm.DB) error {
+			if err := owe(tx, at, "sc.session_id = ?", id); err != nil {
+				return err
+			}
+
 			result := tx.
 				Model(&model{}).
 				Where("id = ? AND revoked_at IS NULL", id).
@@ -55,21 +60,50 @@ func (r *Repository) Revoke(ctx context.Context, id int64, at time.Time) error {
 				return session.ErrSessionNotFound
 			}
 
-			return tx.Exec(
-				`INSERT INTO logout_deliveries (client_id, account_id, sid, created_at, attempts, next_attempt_at)
-				 SELECT sc.client_id, s.account_id, s.sid, ?, 0, ?
-				 FROM session_clients sc
-				 JOIN sessions s ON s.id = sc.session_id
-				 JOIN clients c ON c.id = sc.client_id
-				 WHERE sc.session_id = ?
-				   AND c.backchannel_logout_uri IS NOT NULL
-				   AND c.backchannel_logout_uri <> ''
-				   AND c.deleted_at IS NULL`,
-				at,
-				at,
-				id,
-			).Error
+			return nil
 		})
+}
+
+// RevokeAccountSessions ends every live SSO Session of an Account and owes their logout deliveries.
+// It runs on the caller's transaction, so the caller's commit makes both true or neither.
+func RevokeAccountSessions(tx *gorm.DB, accountID int64, at time.Time) error {
+	if err := owe(tx, at, "s.account_id = ?", accountID); err != nil {
+		return err
+	}
+
+	err := tx.
+		Model(&model{}).
+		Where("account_id = ? AND revoked_at IS NULL", accountID).
+		Update("revoked_at", at).
+		Error
+	if err != nil {
+		return fmt.Errorf("revoke account sessions: %w", err)
+	}
+
+	return nil
+}
+
+// owe inserts one logout delivery for each back-channel Client of the live Sessions that where
+// selects. It must run before those Sessions are revoked, since it reads the ones still live.
+func owe(tx *gorm.DB, at time.Time, where string, args ...any) error {
+	query := `INSERT INTO logout_deliveries (client_id, account_id, sid, created_at, attempts, next_attempt_at)
+		SELECT sc.client_id, s.account_id, s.sid, ?, 0, ?
+		FROM session_clients sc
+		JOIN sessions s ON s.id = sc.session_id
+		JOIN clients c ON c.id = sc.client_id
+		WHERE ` + where + `
+		  AND s.revoked_at IS NULL
+		  AND c.backchannel_logout_uri IS NOT NULL
+		  AND c.backchannel_logout_uri <> ''
+		  AND c.deleted_at IS NULL`
+
+	values := append([]any{at, at}, args...)
+
+	if err := tx.Exec(query, values...).Error; err != nil {
+		return fmt.Errorf("owe logout deliveries: %w", err)
+	}
+
+	return nil
 }
 
 // RecordClient records that a Client signed the Person in during an SSO Session. A Client already recorded
