@@ -32,16 +32,30 @@ func New(deps Deps) *Handler {
 	return &Handler{deps: deps}
 }
 
-// Logout answers GET and POST /logout.
-func (h *Handler) Logout(w http.ResponseWriter, _ *http.Request) {
-	http.Error(w, "not implemented: FR2-T1", http.StatusInternalServerError)
+// apiError is the tagged error body of /api. Reference is set only on the errors that carry one.
+type apiError struct {
+	Tag       string `json:"_tag"`
+	Message   string `json:"message"`
+	Reference string `json:"reference,omitempty"`
 }
 
-// SignOut answers POST /api/sign-out.
-func (h *Handler) SignOut(w http.ResponseWriter, _ *http.Request) {
-	web.JSON(w, http.StatusInternalServerError, map[string]string{
-		"_tag":      "Unexpected",
-		"message":   "not implemented: FR2-T1",
-		"reference": "STUB0000",
+func fail(w http.ResponseWriter, status int, body apiError) {
+	web.JSON(w, status, body)
+}
+
+// unexpected logs the error under a Reference code and answers without the error's text.
+func (h *Handler) unexpected(w http.ResponseWriter, err error) {
+	reference := web.NewReference()
+
+	h.deps.Logger.Error(
+		"sign-out failed",
+		zap.String("reference", reference),
+		zap.Error(err),
+	)
+
+	fail(w, http.StatusInternalServerError, apiError{
+		Tag:       "Unexpected",
+		Message:   "Something went wrong. Try again; if it happens again, quote the reference.",
+		Reference: reference,
 	})
 }

@@ -3,6 +3,9 @@ package oidc
 import (
 	"context"
 	"errors"
+
+	"github.com/zitadel/oidc/v3/pkg/oidc"
+	"github.com/zitadel/oidc/v3/pkg/op"
 )
 
 // IDTokenHint is what a sign-out's id_token_hint says: whom the Client signed in, and which Client it was.
@@ -13,6 +16,29 @@ type IDTokenHint struct {
 
 // IDTokenHint checks that hint is an ID token this provider signed. An expired one is still accepted, since
 // a Client often signs out long after it signed the Person in.
-func (p *Provider) IDTokenHint(_ context.Context, _ string) (IDTokenHint, error) {
-	return IDTokenHint{}, errors.New("not implemented: FR2-T1")
+func (p *Provider) IDTokenHint(ctx context.Context, hint string) (IDTokenHint, error) {
+	// The verifier reads the expected issuer from the context, which the library sets only while it serves its own
+	// requests, so it is set here.
+	ctx = op.ContextWithIssuer(ctx, p.issuer)
+
+	claims, err := op.VerifyIDTokenHint[*oidc.IDTokenClaims](ctx, hint, p.op.IDTokenHintVerifier(ctx))
+
+	var expired *op.IDTokenHintExpiredError
+	if errors.As(err, &expired) {
+		err = nil
+	}
+
+	if err != nil {
+		return IDTokenHint{}, err
+	}
+
+	clientID := claims.AuthorizedParty
+	if clientID == "" && len(claims.Audience) > 0 {
+		clientID = claims.Audience[0]
+	}
+
+	return IDTokenHint{
+		Subject:  claims.Subject,
+		ClientID: clientID,
+	}, nil
 }

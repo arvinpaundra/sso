@@ -29,6 +29,19 @@ func SetSession(w http.ResponseWriter, token string) {
 	})
 }
 
+// ClearSession expires the SSO Session cookie. Its attributes match SetSession, so the browser replaces it.
+func ClearSession(w http.ResponseWriter) {
+	http.SetCookie(w, &http.Cookie{
+		Name:     SessionCookie,
+		Value:    "",
+		Path:     "/",
+		MaxAge:   -1,
+		Secure:   true,
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+	})
+}
+
 // SessionToken returns the SSO Session cookie's value, or "" without one.
 func SessionToken(r *http.Request) string {
 	cookie, err := r.Cookie(SessionCookie)
