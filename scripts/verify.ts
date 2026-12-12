@@ -24,7 +24,7 @@ const fileHash = (path: string) => {
   return r.ok ? r.out.slice(0, 8) : "missing"
 }
 if (opt["print-locked"]) {
-  for (const path of opt["print-locked"]) console.log(`  ${path}: ${fileHash(path)}`)
+  for (const path of opt["print-locked"]) console.log(`  ${path}: "${fileHash(path)}"`)
   process.exit(0)
 }
 
