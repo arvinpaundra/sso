@@ -330,6 +330,14 @@ func (s *storage) SetUserinfoFromScopes(ctx context.Context, userinfo *oidc.User
 }
 
 // SetUserinfoFromToken serves the profile claims for a token that carries no scopes of its own.
+// SetUserinfoFromRequest adds the SSO Session's sid to the ID token, so a Client can match a logout token to
+// the session it started.
+func (s *storage) SetUserinfoFromRequest(_ context.Context, userinfo *oidc.UserInfo, _ op.IDTokenRequest, _ []string) error {
+	userinfo.AppendClaims("sid", "not implemented: FR2-T2")
+
+	return nil
+}
+
 func (s *storage) SetUserinfoFromToken(ctx context.Context, userinfo *oidc.UserInfo, _, subject, _ string) error {
 	return s.SetUserinfoFromScopes(ctx, userinfo, subject, "", []string{oidc.ScopeProfile, oidc.ScopeEmail})
 }

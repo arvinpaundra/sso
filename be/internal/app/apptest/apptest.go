@@ -11,6 +11,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/cookiejar"
@@ -30,6 +31,7 @@ import (
 	"github.com/go-jose/go-jose/v4"
 	"github.com/go-jose/go-jose/v4/jwt"
 	"go.uber.org/zap"
+	"go.uber.org/zap/zaptest/observer"
 	"gorm.io/gorm"
 )
 
@@ -121,6 +123,7 @@ type Server struct {
 	Bare *http.Client
 
 	server *httptest.Server
+	logs   *observer.ObservedLogs
 }
 
 // New starts a Server with Voca registered.
@@ -136,6 +139,7 @@ func New(t *testing.T) *Server {
 	google := newGoogle(t)
 	mailbox := &Mailbox{}
 	backchannel := newBackchannel(t)
+	logCore, logs := observer.New(zap.ErrorLevel)
 
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
@@ -158,7 +162,7 @@ func New(t *testing.T) *Server {
 			OriginSecret:       OriginSecret,
 		},
 		DB:              db,
-		Logger:          zap.NewNop(),
+		Logger:          zap.New(logCore),
 		Clock:           clock,
 		Mailer:          mailbox,
 		GoogleEndpoints: google.Endpoints(),
@@ -177,12 +181,30 @@ func New(t *testing.T) *Server {
 		Mail:        mailbox,
 		Backchannel: backchannel,
 		server:      server,
+		logs:        logs,
 	}
 	s.Browser = s.newBrowser(t, true)
 	s.Bare = s.newBrowser(t, false)
 	s.VocaID = s.SeedClient(t, VocaClientID, "Voca", VocaSecret, VocaCallback)
 
 	return s
+}
+
+// Errors returns the errors the server logged so far, each with its error field, for failure messages.
+func (s *Server) Errors() []string {
+	var errors []string
+
+	for _, entry := range s.logs.All() {
+		line := entry.Message
+
+		for key, value := range entry.ContextMap() {
+			line += fmt.Sprintf(" %s=%v", key, value)
+		}
+
+		errors = append(errors, line)
+	}
+
+	return errors
 }
 
 func (s *Server) newBrowser(t *testing.T, withSecret bool) *http.Client {
