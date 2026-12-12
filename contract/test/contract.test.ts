@@ -27,7 +27,7 @@ describe("contract", () => {
 
   test.each([
     ["email", Email, ["ada@example.com", "a.b+c@sub.example.co"], ["", "ada", "ada@example", "a b@example.com", `${"a".repeat(250)}@x.io`]],
-    ["password", Password, ["x", "a".repeat(1024)], ["", "a".repeat(1025)]]
+    ["password", Password, ["x", "a".repeat(72), "é".repeat(36)], ["", "a".repeat(73), "é".repeat(37)]]
   ] as const)("%s", (_, schema, valid, invalid) => {
     for (const v of valid) expect(ok(schema, v)).toBe(true)
     for (const v of invalid) expect(ok(schema, v)).toBe(false)
