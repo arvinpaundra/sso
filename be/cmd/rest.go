@@ -53,6 +53,7 @@ var restCmd = &cobra.Command{
 		server := &http.Server{
 			Addr:              ":" + port,
 			Handler:           handler,
+			TLSConfig:         cfg.TLS,
 			ReadHeaderTimeout: 5 * time.Second,
 			ReadTimeout:       10 * time.Second,
 			WriteTimeout:      30 * time.Second,
@@ -61,6 +62,13 @@ var restCmd = &cobra.Command{
 
 		failed := make(chan error, 1)
 		go func() {
+			if cfg.TLS != nil {
+				// An empty file pair makes the server use the certificate already in TLSConfig.
+				failed <- server.ListenAndServeTLS("", "")
+
+				return
+			}
+
 			failed <- server.ListenAndServe()
 		}()
 

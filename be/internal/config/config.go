@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"strings"
 
 	"github.com/spf13/viper"
 )
@@ -108,7 +109,29 @@ func Load() (Config, error) {
 // proxy, so the hop from the proxy must be encrypted and both are required; an http:// issuer is a
 // local run and serves plain HTTP.
 func loadTLS(v *viper.Viper, issuer string) (*tls.Config, error) {
-	return nil, errors.New("not implemented: origin-tls")
+	if !strings.HasPrefix(issuer, "https://") {
+		return nil, nil
+	}
+
+	certPEM, err := required(v, envTLSCert)
+	if err != nil {
+		return nil, err
+	}
+
+	keyPEM, err := required(v, envTLSKey)
+	if err != nil {
+		return nil, err
+	}
+
+	pair, err := tls.X509KeyPair([]byte(certPEM), []byte(keyPEM))
+	if err != nil {
+		return nil, fmt.Errorf("%w: %s and %s must be a PEM certificate and its matching key", ErrInvalid, envTLSCert, envTLSKey)
+	}
+
+	return &tls.Config{
+		Certificates: []tls.Certificate{pair},
+		MinVersion:   tls.VersionTLS12,
+	}, nil
 }
 
 // LoadDatabaseURL reads only SSO_DATABASE_URL, for commands that need nothing else.

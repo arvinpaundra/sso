@@ -33,9 +33,13 @@ export const proxy = (
   fetcher: (request: Request) => Promise<Response>
 ): Promise<Response> => {
   const url = new URL(request.url)
-  // not implemented: origin-tls
   if (!allowed(url.pathname)) {
     return Promise.resolve(new Response("Not found", { status: 404 }))
+  }
+
+  // The hop to the origin crosses the public internet, so it is refused unless it is HTTPS.
+  if (!env.API_ORIGIN.startsWith("https://")) {
+    return Promise.resolve(new Response("Bad gateway", { status: 502 }))
   }
 
   // The browser's own copies of these two headers are dropped: Go trusts only what this sets.
