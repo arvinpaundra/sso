@@ -1,0 +1,52 @@
+import { InvalidCredentials, NotSignedIn } from "@sso/contract"
+import { assert, it } from "@effect/vitest"
+import { Cause, Effect, Exit, Layer } from "effect"
+import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http"
+import { SsoClient } from "../SsoClient.ts"
+
+/** The real client, with Go's answer to every request replaced by this one. */
+const answering = (status: number, body: unknown) =>
+  SsoClient.layerHttp.pipe(
+    Layer.provide(
+      Layer.succeed(HttpClient.HttpClient)(
+        HttpClient.make((request) =>
+          Effect.succeed(HttpClientResponse.fromWeb(request, Response.json(body, { status })))
+        ).pipe(
+          HttpClient.mapRequest(HttpClientRequest.prependUrl("http://sso.test"))
+        )
+      )
+    )
+  )
+
+const signIn = Effect.gen(function*() {
+  const sso = yield* SsoClient
+  return yield* sso.signIn({ email: "ada@example.com", password: "wrong password" })
+})
+
+it.effect("an error the contract names reaches the page as a failure", () =>
+  Effect.gen(function*() {
+    const error = yield* Effect.flip(signIn)
+
+    assert.instanceOf(error, InvalidCredentials)
+  }).pipe(
+    Effect.provide(answering(401, { _tag: "InvalidCredentials", message: "no match" }))
+  ))
+
+it.effect("a visitor who isn't signed in is a failure", () =>
+  Effect.gen(function*() {
+    const sso = yield* SsoClient
+    const error = yield* Effect.flip(sso.me)
+
+    assert.instanceOf(error, NotSignedIn)
+  }).pipe(
+    Effect.provide(answering(401, { _tag: "NotSignedIn", message: "not signed in" }))
+  ))
+
+it.effect("an answer the contract doesn't name is a defect", () =>
+  Effect.gen(function*() {
+    const exit = yield* Effect.exit(signIn)
+
+    assert.isTrue(Exit.isFailure(exit) && Cause.hasDies(exit.cause))
+  }).pipe(
+    Effect.provide(answering(400, { error: "bad request" }))
+  ))
