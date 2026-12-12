@@ -34,8 +34,10 @@ export class SsoClient extends Context.Service<SsoClient, {
       return SsoClient.of({
         signIn: (payload) => client.signIn.signIn({ payload }).pipe(Effect.orDie),
         me: client.signIn.me().pipe(Effect.orDie),
+        // A sign-in opened directly has no Auth Request; Go then reads the outcome from its cookie.
         googleOutcome: (authRequestID) =>
-          client.signIn.googleOutcome({ query: { auth_request_id: authRequestID } }).pipe(Effect.orDie)
+          client.signIn.googleOutcome({ query: authRequestID === "" ? {} : { auth_request_id: authRequestID } })
+            .pipe(Effect.orDie)
       })
     })
   )
