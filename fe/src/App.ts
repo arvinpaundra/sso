@@ -8,6 +8,8 @@ import { GooglePage } from "./pages/google/GooglePage.ts"
 import { InvalidLinkPage } from "./pages/invalid-link/InvalidLinkPage.ts"
 import { LoginPage } from "./pages/login/LoginPage.ts"
 import { SignUpPage } from "./pages/sign-up/SignUpPage.ts"
+import { SignedOutPage } from "./pages/signout/SignedOutPage.ts"
+import { SignOutPage } from "./pages/signout/SignOutPage.ts"
 import { AppRoute } from "./routes.ts"
 
 const AppProps = Schema.Struct({ route: AppRoute })
@@ -67,6 +69,19 @@ export const App = Html.component({
           InvalidLinkPage(h, {
             key: "invalid-link",
             props: { reference: route.search.reference }
+          }),
+        SignOut: (route) =>
+          SignOutPage(h, {
+            key: "sign-out",
+            props: {
+              signOutRequestId: route.search.sign_out_request_id,
+              clientId: route.search.client_id
+            }
+          }),
+        SignedOut: (route) =>
+          SignedOutPage(h, {
+            key: "signed-out",
+            props: { clientId: route.search.client_id }
           }),
         Error: (route) =>
           ErrorPage(h, {
