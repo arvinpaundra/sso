@@ -147,8 +147,11 @@ func (c *Client) profileOf(idToken string) (Profile, error) {
 		return Profile{}, fmt.Errorf("read id_token claims: %w", err)
 	}
 
-	if registered.Issuer != c.endpoints.Issuer {
-		return Profile{}, fmt.Errorf("id_token issuer %q is not %q", registered.Issuer, c.endpoints.Issuer)
+	// Google issues the same iss with the scheme and without it, so both forms are accepted.
+	bareIssuer := strings.TrimPrefix(c.endpoints.Issuer, "https://")
+
+	if registered.Issuer != c.endpoints.Issuer && registered.Issuer != bareIssuer {
+		return Profile{}, fmt.Errorf("id_token issuer %q is not %q or %q", registered.Issuer, c.endpoints.Issuer, bareIssuer)
 	}
 
 	if !registered.Audience.Contains(c.clientID) {
