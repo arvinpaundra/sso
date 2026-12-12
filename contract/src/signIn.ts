@@ -46,7 +46,10 @@ export const Account = Schema.Struct({
 })
 export type Account = typeof Account.Type
 
-/** What a Google sign-in ended with, saved on the Auth Request. */
+/**
+ * What a Google sign-in ended with: saved on the Auth Request, or, for a sign-in opened directly
+ * with no Auth Request, in a short-lived cookie that `googleOutcome` reads without `auth_request_id`.
+ */
 export const GoogleOutcome = Schema.Union([
   Schema.TaggedStruct("Cancelled", {}),
   Schema.TaggedStruct("EmailHasPassword", { email: Schema.String }),
@@ -67,7 +70,7 @@ export class SignInGroup extends HttpApiGroup.make("signIn").add(
     error: [NotSignedIn, Unexpected]
   }),
   HttpApiEndpoint.get("googleOutcome", "/google-outcome", {
-    query: { auth_request_id: AuthRequestID },
+    query: { auth_request_id: Schema.optionalKey(AuthRequestID) },
     success: GoogleOutcome,
     error: [NotFound, Unexpected]
   })

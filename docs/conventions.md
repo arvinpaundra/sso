@@ -47,8 +47,8 @@ Bounded contexts: `identity`, `session`, `client`, `grant`. A folder is created 
 ## Interfaces (HTTP)
 
 - `net/http` only, with `http.ServeMux` method patterns. Middleware is `func(http.Handler) http.Handler`.
-- A handler decodes, validates (`go-playground/validator`), calls one use case, and maps errors with `errors.Is`.
-- Our own JSON endpoints answer with the envelope `{"meta": {"code", "message"}, "data", "errors"}`. OpenID Connect endpoints answer exactly as the specification says, without the envelope.
+- A handler decodes, validates, calls one use case, and maps errors with `errors.Is`.
+- `/api` answers with the bodies the contract defines (`contract/openapi.json`): the success Schema, or a tagged error `{"_tag", "message", …}`; a body the contract's Schemas refuse gets an empty 400. OpenID Connect endpoints answer exactly as the specification says.
 - Never return an internal error's text to the caller; log it and answer with a generic message.
 - Every route is a row in the router's route table, in its test and in [07-api.md](07-api.md).
 
@@ -79,6 +79,7 @@ Bounded contexts: `identity`, `session`, `client`, `grant`. A folder is created 
 - A package whose tests use `databasetest` has a `main_test.go` with `func TestMain(m *testing.M) { os.Exit(databasetest.Main(m)) }`, so the shared PostgreSQL container is stopped.
 - Domain and application tests use small hand-written fakes.
 - Repository tests run against PostgreSQL with `testcontainers-go`, and skip under `go test -short`.
+- HTTP behaviour is tested end to end with `internal/app/apptest`: the whole server over TLS, PostgreSQL, a fake Google, and a browser-like client. `GetAPI` and `PostAPI` check every `/api` answer against the contract.
 - A stub returns `errors.New("not implemented: <TASK>")`. It never panics: a panic hides every other test in the package.
 
 ## Comments

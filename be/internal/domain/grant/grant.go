@@ -13,6 +13,7 @@ var (
 	ErrClientNotFound            = errors.New("client not found")
 	ErrBadClientSecret           = errors.New("client secret does not match")
 	ErrAccountNotFound           = errors.New("account not found")
+	ErrNoGoogleOutcome           = errors.New("no google outcome")
 )
 
 // Lifetimes.
@@ -40,9 +41,20 @@ type AuthRequest struct {
 	SessionID           *int64
 	AuthTime            *time.Time
 	Done                bool
+	GoogleOutcome       GoogleOutcome
+	GoogleOutcomeEmail  string
 	CreatedAt           time.Time
 	ExpiresAt           time.Time
 }
+
+// GoogleOutcome is how a Google sign-in ended without signing the Person in; empty when it did not.
+type GoogleOutcome string
+
+const (
+	GoogleCancelled        GoogleOutcome = "cancelled"
+	GoogleEmailHasPassword GoogleOutcome = "email_has_password"
+	GoogleEmailNotVerified GoogleOutcome = "email_not_verified"
+)
 
 // Expired reports whether the Auth Request has passed its lifetime at now.
 func (r *AuthRequest) Expired(now time.Time) bool {
@@ -56,6 +68,7 @@ type AuthRequestReader interface {
 type AuthRequestWriter interface {
 	Create(ctx context.Context, r *AuthRequest) error
 	Complete(ctx context.Context, id string, accountID, sessionID int64, at time.Time) error
+	SaveGoogleOutcome(ctx context.Context, id string, outcome GoogleOutcome, email string) error
 }
 
 // ClientInfo is what grant needs to know of a Client; the client context provides it (port).
@@ -82,4 +95,10 @@ type AccountProfile struct {
 // Accounts is the port to the identity context.
 type Accounts interface {
 	Profile(ctx context.Context, accountID int64) (AccountProfile, error)
+}
+
+// SignIns is the port that records a Client sign-in once its code is issued: the session context
+// extends the SSO Session's idle limit, and the client context records the Connection.
+type SignIns interface {
+	RecordClientSignIn(ctx context.Context, sessionID, accountID, clientID int64) error
 }

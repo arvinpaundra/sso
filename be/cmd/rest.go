@@ -8,7 +8,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/arvinpaundra/sso/internal/interfaces/rest/router"
+	"github.com/arvinpaundra/sso/internal/app"
+	"github.com/arvinpaundra/sso/internal/config"
+	"github.com/arvinpaundra/sso/internal/database"
+	"github.com/arvinpaundra/sso/internal/infrastructure/clock"
 	"github.com/spf13/cobra"
 	"go.uber.org/zap"
 )
@@ -24,12 +27,32 @@ var restCmd = &cobra.Command{
 			return err
 		}
 
+		cfg, err := config.Load()
+		if err != nil {
+			return err
+		}
+
+		db, err := database.Open(cfg.DatabaseURL, logger)
+		if err != nil {
+			return err
+		}
+
+		handler, err := app.New(app.Deps{
+			Config: cfg,
+			DB:     db,
+			Logger: logger,
+			Clock:  clock.System{},
+		})
+		if err != nil {
+			return err
+		}
+
 		ctx, stop := signal.NotifyContext(cmd.Context(), syscall.SIGINT, syscall.SIGTERM)
 		defer stop()
 
 		server := &http.Server{
 			Addr:              ":" + port,
-			Handler:           router.New(logger),
+			Handler:           handler,
 			ReadHeaderTimeout: 5 * time.Second,
 			ReadTimeout:       10 * time.Second,
 			WriteTimeout:      30 * time.Second,

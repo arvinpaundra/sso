@@ -4,8 +4,10 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"strings"
 	"testing"
 
+	"github.com/arvinpaundra/sso/internal/app/apptest"
 	"github.com/arvinpaundra/sso/internal/interfaces/rest/router"
 	"go.uber.org/zap"
 )
@@ -13,6 +15,18 @@ import (
 func TestRouteInventory(t *testing.T) {
 	want := []string{
 		"GET /healthz",
+		"POST /api/sign-in",
+		"GET /api/me",
+		"GET /api/google-outcome",
+		"GET /login/google",
+		"GET /callback/google",
+		"GET /authorize",
+		"GET /authorize/callback",
+		"POST /oauth/token",
+		"GET /userinfo",
+		"POST /userinfo",
+		"GET /keys",
+		"GET /.well-known/openid-configuration",
 	}
 
 	got := router.Patterns()
@@ -22,9 +36,44 @@ func TestRouteInventory(t *testing.T) {
 	}
 }
 
+// TestAPIRoutesMatchContract keeps the /api routes and the contract the app is built against in step.
+func TestAPIRoutesMatchContract(t *testing.T) {
+	var served []string
+	for _, pattern := range router.Patterns() {
+		_, path, _ := strings.Cut(pattern, " ")
+		if strings.HasPrefix(path, "/api/") {
+			served = append(served, pattern)
+		}
+	}
+	slices.Sort(served)
+
+	contract := apptest.APIRoutes(t)
+
+	if !slices.Equal(served, contract) {
+		t.Fatalf("/api routes = %v, contract = %v", served, contract)
+	}
+}
+
 func TestHealthz(t *testing.T) {
 	response := httptest.NewRecorder()
-	router.New(zap.NewNop()).ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/healthz", nil))
+
+	server := router.New(
+		zap.NewNop(),
+		router.Settings{
+			Issuer:       "https://sso.example.com",
+			OriginSecret: apptest.OriginSecret,
+		},
+		router.Handlers{
+			SignIn:         http.NotFound,
+			Me:             http.NotFound,
+			GoogleOutcome:  http.NotFound,
+			GoogleStart:    http.NotFound,
+			GoogleCallback: http.NotFound,
+			Authorize:      http.NotFoundHandler(),
+			Provider:       http.NotFoundHandler(),
+		},
+	)
+	server.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/healthz", nil))
 
 	if response.Code != http.StatusNoContent {
 		t.Fatalf("status = %d, want 204", response.Code)

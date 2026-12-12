@@ -9,3 +9,33 @@ OpenID Connect endpoints follow the specification and sit at the root. Their row
 | Method | Path | Auth | Success | Notes |
 |---|---|---|---|---|
 | GET | `/healthz` | public | 204 | the readiness probe |
+
+Every route but `/healthz` answers 403 without the origin proxy's `X-Origin-Secret` (ADR 25). Every answer carries `Cache-Control: no-store`, except `/keys` and discovery.
+
+## Sign-in app (`/api`, ADR 24)
+
+The bodies are the contract's (`contract/openapi.json`): a success Schema, or a tagged error `{_tag, message, …}`. A body the contract's Schemas refuse gets an empty 400.
+
+| Method | Path | Auth | Success | Notes |
+|---|---|---|---|---|
+| POST | `/api/sign-in` | public; JSON with the issuer's `Origin` (ADR 27) | 200 `{redirect}`, sets `__Host-sid` | 401 InvalidCredentials, 429 TooManyAttempts, 403 EmailNotConfirmed, 410 AuthRequestExpired, 500 Unexpected |
+| GET | `/api/me` | `__Host-sid` | 200 Account | 401 NotSignedIn; never extends the SSO Session |
+| GET | `/api/google-outcome` | public | 200 GoogleOutcome | `?auth_request_id`, or without it the `__Host-google-outcome` cookie (ADR 32); 404 NotFound |
+
+## Google (ADRs 15, 29, 31, 32)
+
+| Method | Path | Auth | Success | Notes |
+|---|---|---|---|---|
+| GET | `/login/google` | public | 302 to Google, sets `__Host-google-state` | `?auth_request_id` when a Client sent the Person |
+| GET | `/callback/google` | `__Host-google-state` | 302 to `/authorize/callback?id=…`, or `/` with no Auth Request; sets `__Host-sid` | an outcome: 302 to `/google?auth_request_id&client_id`; anything else: 302 to `/error?reference` |
+
+## OpenID Connect (ADRs 4, 13, 18, 30)
+
+| Method | Path | Auth | Success | Notes |
+|---|---|---|---|---|
+| GET | `/authorize` | public | 302 to `/login?auth_request_id&client_id`, or with a live `__Host-sid` straight to `/authorize/callback` | unknown Client or `redirect_uri`: 302 to `/invalid-link?reference`; `prompt=none` with no SSO Session: `error=login_required` to the Client |
+| GET | `/authorize/callback` | public | 302 to the Client with `code` and `state` | the Auth Request must be signed in |
+| POST | `/oauth/token` | `client_secret_basic` | 200 tokens | code + PKCE S256 |
+| GET, POST | `/userinfo` | access token | 200 claims | |
+| GET | `/keys` | public | 200 JWKS | cacheable |
+| GET | `/.well-known/openid-configuration` | public | 200 discovery | cacheable |

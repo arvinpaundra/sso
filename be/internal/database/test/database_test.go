@@ -6,6 +6,7 @@ import (
 
 	"github.com/arvinpaundra/sso/internal/database"
 	"github.com/arvinpaundra/sso/internal/database/databasetest"
+	"go.uber.org/zap"
 	"gorm.io/gorm"
 )
 
@@ -40,7 +41,7 @@ func tables(t *testing.T, db *gorm.DB) []string {
 func open(t *testing.T, url string) *gorm.DB {
 	t.Helper()
 
-	db, err := database.Open(url)
+	db, err := database.Open(url, zap.NewNop())
 	if err != nil {
 		t.Fatalf("Open() error = %v", err)
 	}

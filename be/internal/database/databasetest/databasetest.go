@@ -13,6 +13,7 @@ import (
 
 	"github.com/arvinpaundra/sso/internal/database"
 	"github.com/testcontainers/testcontainers-go/modules/postgres"
+	"go.uber.org/zap"
 	"gorm.io/gorm"
 )
 
@@ -37,7 +38,7 @@ func NewURL(t *testing.T) string {
 	adminURL := serverURL(t)
 	name := newDatabaseName(t)
 
-	admin, err := database.Open(adminURL)
+	admin, err := database.Open(adminURL, zap.NewNop())
 	if err != nil {
 		t.Fatalf("connect to PostgreSQL: %v", err)
 	}
@@ -63,7 +64,7 @@ func NewURL(t *testing.T) string {
 func New(t *testing.T) *gorm.DB {
 	t.Helper()
 
-	db, err := database.Open(NewURL(t))
+	db, err := database.Open(NewURL(t), zap.NewNop())
 	if err != nil {
 		t.Fatalf("open test database: %v", err)
 	}
