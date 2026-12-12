@@ -17,25 +17,25 @@ import {
   type SignOutRequestExpired,
   SsoApi,
   type TooManyAttempts,
-  type Unexpected
+  Unexpected
 } from "@sso/contract"
 import { Context, Effect, Layer, Schema } from "effect"
 import { HttpClientError } from "effect/http"
 import { HttpApiClient } from "effect/http-api"
 
-/** Keeps the errors the contract names, for the pages to show; a broken connection or answer is a defect. */
-const dieUnlessNamed = <A, E, R>(
-  call: Effect.Effect<A, E | HttpClientError.HttpClientError | Schema.SchemaError, R>
-): Effect.Effect<A, E, R> =>
-  Effect.catch(call, (error) =>
-    HttpClientError.isHttpClientError(error) || Schema.isSchemaError(error)
-      ? Effect.die(error)
-      : Effect.fail(error))
-
 /**
- * The app's only way to call Go. Tests provide a fake with `Layer.succeed(SsoClient)(…)`.
- * A failure the contract doesn't name (network, a 400) arrives as a defect.
+ * Keeps the errors the contract names, for the pages to show. A broken connection or answer becomes
+ * `Unexpected` without a Reference code: as a defect it would leave the page blank.
  */
+const unexpectedUnlessNamed = <A, E, R>(
+  call: Effect.Effect<A, E | HttpClientError.HttpClientError | Schema.SchemaError, R>
+): Effect.Effect<A, E | Unexpected, R> =>
+  Effect.mapError(call, (error) =>
+    HttpClientError.isHttpClientError(error) || Schema.isSchemaError(error)
+      ? new Unexpected({ message: error.message, reference: "" })
+      : error)
+
+/** The app's only way to call Go. Tests provide a fake with `Layer.succeed(SsoClient)(…)`. */
 export class SsoClient extends Context.Service<SsoClient, {
   signIn(
     request: SignInRequest
@@ -53,16 +53,16 @@ export class SsoClient extends Context.Service<SsoClient, {
       const client = yield* HttpApiClient.make(SsoApi)
 
       return SsoClient.of({
-        signIn: (payload) => client.signIn.signIn({ payload }).pipe(dieUnlessNamed),
-        me: client.signIn.me().pipe(dieUnlessNamed),
+        signIn: (payload) => client.signIn.signIn({ payload }).pipe(unexpectedUnlessNamed),
+        me: client.signIn.me().pipe(unexpectedUnlessNamed),
         // A sign-in opened directly has no Auth Request; Go then reads the outcome from its cookie.
         googleOutcome: (authRequestID) =>
           client.signIn.googleOutcome({ query: authRequestID === "" ? {} : { auth_request_id: authRequestID } })
-            .pipe(dieUnlessNamed),
-        signOut: (payload) => client.signOut.signOut({ payload }).pipe(dieUnlessNamed),
-        signUp: (payload) => client.signUp.signUp({ payload }).pipe(dieUnlessNamed),
-        confirmEmail: (token) => client.signUp.confirmEmail({ payload: { token } }).pipe(dieUnlessNamed),
-        sendLink: (payload) => client.signUp.sendLink({ payload }).pipe(dieUnlessNamed)
+            .pipe(unexpectedUnlessNamed),
+        signOut: (payload) => client.signOut.signOut({ payload }).pipe(unexpectedUnlessNamed),
+        signUp: (payload) => client.signUp.signUp({ payload }).pipe(unexpectedUnlessNamed),
+        confirmEmail: (token) => client.signUp.confirmEmail({ payload: { token } }).pipe(unexpectedUnlessNamed),
+        sendLink: (payload) => client.signUp.sendLink({ payload }).pipe(unexpectedUnlessNamed)
       })
     })
   )
