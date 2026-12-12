@@ -15,6 +15,7 @@ const fakeClient = (service: Partial<SsoClient["Service"]>) =>
       signIn: () => Effect.die("signIn not expected"),
       me: Effect.fail(new NotSignedIn({ message: "not signed in" })),
       googleOutcome: () => Effect.die("googleOutcome not expected"),
+      signOut: () => Effect.die("signOut not expected"),
       ...service
     })
   )
