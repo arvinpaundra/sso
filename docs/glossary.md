@@ -14,6 +14,7 @@ Code, database tables, docs and issues use these words. A new domain term is add
 | **Authorization Code** | Single-use code a Client exchanges for tokens | auth token | grant |
 | **Refresh Token Family** | All rotations of one refresh token; revoked together | session | grant |
 | **Sign-in Failure** | One wrong password for an email; five within 15 minutes lock password sign-in for that email | failed login | identity |
+| **Confirmation Link** | The emailed link that confirms an Account's email and signs the Person in; it works once, for 24 hours, until a newer one replaces it | verification token, magic link | identity |
 | **Auth Request** | A Client's pending `/authorize` request, kept until the Person signs in or it expires | login request | grant |
 | **Reference code** | The short code on an error page that finds its log entry, e.g. `7F3K-92QD` | error ID | outside the contexts |
 | **Sign-out** | Ends the SSO Session and notifies Clients | logout | session |
