@@ -21,7 +21,6 @@ func NewRecordSessionClient(recorder session.SessionClientRecorder, clock clock.
 	}
 }
 
-// Execute records nothing yet, so Client sign-ins keep working until recording is built.
-func (u *RecordSessionClient) Execute(_ context.Context, _, _ int64) error {
-	return nil
+func (u *RecordSessionClient) Execute(ctx context.Context, sessionID, clientID int64) error {
+	return u.recorder.RecordClient(ctx, sessionID, clientID, u.clock.Now())
 }

@@ -2,10 +2,10 @@ package session
 
 import (
 	"context"
-	"errors"
 
 	"github.com/arvinpaundra/sso/internal/domain/client"
 	"github.com/arvinpaundra/sso/internal/domain/clock"
+	"github.com/arvinpaundra/sso/internal/domain/grant"
 	"github.com/arvinpaundra/sso/internal/domain/session"
 )
 
@@ -36,6 +36,35 @@ func NewStartSignOutRequest(
 	}
 }
 
-func (u *StartSignOutRequest) Execute(_ context.Context, _ StartSignOutRequestInput) (string, error) {
-	return "", errors.New("not implemented: FR2-T1")
+func (u *StartSignOutRequest) Execute(ctx context.Context, input StartSignOutRequestInput) (string, error) {
+	now := u.clock.Now()
+
+	c, err := findClient(ctx, u.clients, input.ClientID)
+	if err != nil {
+		return "", err
+	}
+
+	request := &session.SignOutRequest{
+		ID:        grant.NewID(),
+		SessionID: input.SessionID,
+		CreatedAt: now,
+		ExpiresAt: now.Add(session.SignOutRequestLifetime),
+	}
+
+	if c != nil {
+		request.ClientID = &c.ID
+	}
+
+	// The Client's address and state are kept only when the Client registered that address.
+	if registeredAddress(c, input.PostLogoutRedirectURI) {
+		request.PostLogoutRedirectURI = input.PostLogoutRedirectURI
+		request.State = input.State
+	}
+
+	err = u.requests.CreateSignOutRequest(ctx, request)
+	if err != nil {
+		return "", err
+	}
+
+	return request.ID, nil
 }
