@@ -27,6 +27,7 @@ Idioms workers had to discover, added by the decision thread after each feature 
 
 ## Headless sessions
 
+- `gh api` needs approval, so inline review comments can't be read; `gh pr view --comments` shows only the PR's general comments. The finding quotes the inline ones.
 - `gh pr edit`, `git mv` and `git rm` are not allowed: open the PR with its final body, and move or delete files with your file tools.
 - Desktop Chrome won't open a window narrower than about 500px, so a 390px headless screenshot is a 500px layout, cropped. Check phone widths with a device emulator or the CSS breakpoints, not a narrow window.
 
