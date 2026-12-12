@@ -99,11 +99,16 @@ func (p *Provider) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 // CallbackURL is where the sign-in page sends the browser once the Auth Request is complete.
 func (p *Provider) CallbackURL(authRequestID string) string {
+	return callbackURL(p.issuer, authRequestID)
+}
+
+// callbackURL is the library's resume route for an Auth Request, at the issuer.
+func callbackURL(issuer, authRequestID string) string {
 	query := url.Values{
 		"id": {authRequestID},
 	}
 
-	return p.issuer + callbackPath + "?" + query.Encode()
+	return issuer + callbackPath + "?" + query.Encode()
 }
 
 // storage implements op.Storage over the grant repositories and the Client and Account ports.
@@ -149,8 +154,22 @@ func (s *storage) AuthRequestByCode(ctx context.Context, code string) (op.AuthRe
 	return authReq, nil
 }
 
+// SaveAuthCode records the Client sign-in once its code is issued, however the Auth Request was completed: on the
+// sign-in page or silently from a live SSO Session.
 func (s *storage) SaveAuthCode(ctx context.Context, id, code string) error {
-	_ = s.signIns // not implemented: authorize
+	req, err := s.requests.FindByID(ctx, id)
+	if err != nil {
+		return err
+	}
+
+	if req.AccountID == nil || req.SessionID == nil {
+		return errors.New("save authorization code: auth request is not signed in")
+	}
+
+	err = s.signIns.RecordClientSignIn(ctx, *req.SessionID, *req.AccountID, req.ClientID)
+	if err != nil {
+		return fmt.Errorf("save authorization code: %w", err)
+	}
 
 	expiresAt := s.config.Clock.Now().Add(grant.CodeLifetime)
 
@@ -163,8 +182,6 @@ func (s *storage) CreateAuthRequest(ctx context.Context, authReq *oidc.AuthReque
 	if authReq.CodeChallenge == "" || authReq.CodeChallengeMethod != oidc.CodeChallengeMethodS256 {
 		return nil, oidc.ErrInvalidRequest()
 	}
-
-	_, _ = signedInFrom(ctx) // not implemented: authorize
 
 	client, err := s.clients.FindClient(ctx, authReq.ClientID)
 	if err != nil {
@@ -188,6 +205,16 @@ func (s *storage) CreateAuthRequest(ctx context.Context, authReq *oidc.AuthReque
 		MaxAgeSeconds:       maxAgeSeconds(authReq.MaxAge),
 		CreatedAt:           now,
 		ExpiresAt:           now.Add(grant.AuthRequestLifetime),
+	}
+
+	// A Person with a live SSO Session is signed in at once: the request is done before the sign-in page.
+	if signedIn, ok := signedInFrom(ctx); ok {
+		authTime := signedIn.AuthTime
+
+		req.AccountID = &signedIn.AccountID
+		req.SessionID = &signedIn.SessionID
+		req.AuthTime = &authTime
+		req.Done = true
 	}
 
 	if err := s.requests.Create(ctx, req); err != nil {
@@ -251,10 +278,16 @@ func (s *storage) GetClientByClientID(ctx context.Context, clientID string) (op.
 		return nil, err
 	}
 
+	// The library asks for the Client while it handles the browser's own /authorize request, so this context
+	// tells whether that request was signed in from a live SSO Session.
+	_, signedIn := signedInFrom(ctx)
+
 	return &client{
 		clientID:     info.ClientID,
 		redirectURIs: info.RedirectURIs,
+		issuer:       s.config.Issuer,
 		loginPath:    s.config.LoginPath,
+		signedIn:     signedIn,
 	}, nil
 }
 
@@ -424,7 +457,9 @@ func (a *authRequest) Done() bool {
 type client struct {
 	clientID     string
 	redirectURIs []string
+	issuer       string
 	loginPath    string
+	signedIn     bool // the Auth Request is already signed in, so the library goes straight to the callback
 }
 
 func (c *client) GetID() string {
@@ -455,8 +490,13 @@ func (c *client) GrantTypes() []oidc.GrantType {
 	return []oidc.GrantType{oidc.GrantTypeCode}
 }
 
-// LoginURL sends the Person to the sign-in page with the Auth Request and the Client's brand.
+// LoginURL sends the Person to the sign-in page with the Auth Request and the Client's brand. An Auth Request that
+// is already signed in goes to the callback instead, so the Person never sees the page.
 func (c *client) LoginURL(id string) string {
+	if c.signedIn {
+		return callbackURL(c.issuer, id)
+	}
+
 	query := url.Values{
 		"auth_request_id": {id},
 		"client_id":       {c.clientID},
