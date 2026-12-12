@@ -1,0 +1,68 @@
+import { Schema } from "effect"
+import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api"
+import { LinkExpired, Unexpected } from "./errors.ts"
+import { AuthRequestID, Email, SignedIn } from "./signIn.ts"
+
+// ───── Schemas ─────
+
+/** What emails call the Person; a blank name is refused. */
+export const Name = Schema.String.check(
+  Schema.isMaxLength(100),
+  Schema.isPattern(/\S/)
+)
+
+/** At least 10 characters, counted as code points; at most 72 bytes, since bcrypt reads no further. */
+export const NewPassword = Schema.String.check(
+  Schema.makeFilter((password: string) => [...password].length >= 10 || "at least 10 characters"),
+  Schema.makeFilter((password: string) => new TextEncoder().encode(password).length <= 72 || "at most 72 bytes")
+)
+
+/** Without `authRequestId` the Person opened `sso.<domain>` directly. */
+export const SignUpRequest = Schema.Struct({
+  authRequestId: Schema.optionalKey(AuthRequestID),
+  name: Name,
+  email: Email,
+  password: NewPassword
+})
+export type SignUpRequest = typeof SignUpRequest.Type
+
+/**
+ * The address a link went to. Sign-up and resend answer it whether or not the email has an Account,
+ * so the page can't tell which emails do.
+ */
+export const LinkSent = Schema.Struct({ email: Schema.String })
+export type LinkSent = typeof LinkSent.Type
+
+/** The token from the Confirmation Link's fragment. */
+export const ConfirmEmailRequest = Schema.Struct({
+  token: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(128))
+})
+export type ConfirmEmailRequest = typeof ConfirmEmailRequest.Type
+
+export const SendLinkRequest = Schema.Struct({
+  authRequestId: Schema.optionalKey(AuthRequestID),
+  email: Email
+})
+export type SendLinkRequest = typeof SendLinkRequest.Type
+
+// ───── Endpoints ─────
+
+export class SignUpGroup extends HttpApiGroup.make("signUp").add(
+  HttpApiEndpoint.post("signUp", "/sign-up", {
+    payload: SignUpRequest,
+    success: LinkSent,
+    error: [Unexpected]
+  }),
+  /** Confirms the email, starts the SSO Session and answers where the browser goes next. */
+  HttpApiEndpoint.post("confirmEmail", "/confirm-email", {
+    payload: ConfirmEmailRequest,
+    success: SignedIn,
+    error: [LinkExpired, Unexpected]
+  }),
+  /** Sends a new Confirmation Link, at most once a minute per email; earlier links stop working. */
+  HttpApiEndpoint.post("sendLink", "/confirmation-links", {
+    payload: SendLinkRequest,
+    success: LinkSent,
+    error: [Unexpected]
+  })
+) {}
