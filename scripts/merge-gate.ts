@@ -2,6 +2,8 @@ export const CRITICAL = [
   "be/migrations/**", "be/go.mod", "be/go.sum", "go.work", "Makefile", ".golangci.yml",
   "package.json", "bun.lock", "sgconfig.yml", "lint/**", "fe/functions/**", "fe/public/_headers",
   "scripts/**", ".github/**", ".githooks/**", ".claude/**",
+  "be/internal/infrastructure/oidc/**", "be/internal/interfaces/rest/middleware/**",
+  "be/internal/interfaces/rest/handler/**", "be/internal/interfaces/rest/web/**",
   "AGENTS.md", "docs/13-decisions.md", "docs/conventions.md", "docs/glossary.md"
 ]
 export const MAX_FILES = 8
