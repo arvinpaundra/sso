@@ -25,6 +25,9 @@ The bodies are the contract's (`contract/openapi.json`): a success Schema, or a 
 | POST | `/api/sign-up` | public; JSON with the issuer's `Origin` | 200 `{email}` | the same answer for an email that already has an Account (ADR 37); 500 Unexpected |
 | POST | `/api/confirm-email` | public; JSON with the issuer's `Origin` | 200 `{redirect}`, sets `__Host-sid` | the Confirmation Link's token (ADRs 35, 36); 410 LinkExpired `{email}` or `{email: null}`, 500 Unexpected |
 | POST | `/api/confirmation-links` | public; JSON with the issuer's `Origin` | 200 `{email}` | always; sends a new link at most once a minute per email (ADR 37); 500 Unexpected |
+| POST | `/api/reset-links` | public; JSON with the issuer's `Origin` | 200 `{email}` | always, before the email is looked up (ADR 41); the email goes out in the background, at most once a minute per Account (ADR 45); 500 Unexpected |
+| POST | `/api/reset-links/check` | public; JSON with the issuer's `Origin` | 200 `{email}` | the Reset Link's token, which stays unused (ADR 43); 410 ResetLinkExpired, 500 Unexpected |
+| POST | `/api/reset-password` | public; JSON with the issuer's `Origin` | 200 `{redirect}`, sets `__Host-sid` | `{token, password}`; ends every other SSO Session of the Account (ADR 42); 410 ResetLinkExpired, 500 Unexpected |
 
 ## Google (ADRs 15, 29, 31, 32)
 
