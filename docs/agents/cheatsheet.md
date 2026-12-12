@@ -7,6 +7,8 @@ Idioms workers had to discover, added by the decision thread after each feature 
 - The provider is an `http.Handler`. We implement `op.Storage` (`pkg/op/storage.go`).
 - It requires PKCE only for public clients (`AuthMethodNone`). For confidential clients we must reject a request without an S256 challenge ourselves.
 - It advertises back-channel logout but does not send logout tokens. We send them.
+- `op.VerifyIDTokenHint` returns an expired hint's claims together with an `op.IDTokenHintExpiredError` **value**. Match it with `var expired op.IDTokenHintExpiredError`; `errors.As` with a pointer (`*op.IDTokenHintExpiredError`) compiles but never matches.
+- Outside the library's own requests the issuer isn't in the context: set it with `op.ContextWithIssuer(ctx, issuer)` before calling a verifier.
 
 ## Tests
 
@@ -15,6 +17,11 @@ Idioms workers had to discover, added by the decision thread after each feature 
 
 - HTTP: `httptest.NewRequest` + `httptest.NewRecorder`.
 - Tests live in the package's `test/` folder (package `test`) and see only exported names; export a small accessor (like `router.Patterns`) rather than test from inside the package.
+
+## App tests
+
+- A fake given to `Service.of({...})` must have every method. Adding one to `SsoClient` or `Navigation` breaks the typecheck of locked tests on other open branches, so add it to their fakes too.
+- A fake of `SsoClient` hides how HTTP errors are mapped. Test that in `fe/src/api/test`, where the real client gets a faked answer.
 
 ## GORM
 
@@ -29,6 +36,7 @@ Idioms workers had to discover, added by the decision thread after each feature 
 
 - `gh api` needs approval, so inline review comments can't be read; `gh pr view --comments` shows only the PR's general comments. The finding quotes the inline ones.
 - `gh pr edit`, `git mv` and `git rm` are not allowed: open the PR with its final body, and move or delete files with your file tools.
+- `git checkout <branch> -- <file>` and `go doc` are not allowed, nor is searching the module cache. A corrected locked test therefore reaches a worker through a new dispatch branch, and the context pack pastes the library signatures the task needs.
 - Desktop Chrome won't open a window narrower than about 500px, so a 390px headless screenshot is a 500px layout, cropped. Check phone widths with a device emulator or the CSS breakpoints, not a narrow window.
 
 ## testcontainers-go on Podman
