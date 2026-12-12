@@ -2,7 +2,7 @@ package grant
 
 import (
 	"context"
-	"errors"
+	"fmt"
 
 	"github.com/arvinpaundra/sso/internal/domain/clock"
 	"github.com/arvinpaundra/sso/internal/domain/grant"
@@ -27,6 +27,14 @@ func NewSaveGoogleOutcome(requests grant.AuthRequestWriter, clock clock.Clock) *
 	}
 }
 
+// Execute refuses any outcome but the three the domain names: the database does not constrain the column,
+// so a value outside them would be saved and read back as a sign-in that never happened.
 func (u *SaveGoogleOutcome) Execute(ctx context.Context, input SaveGoogleOutcomeInput) error {
-	return errors.New("not implemented: google")
+	switch input.Outcome {
+	case grant.GoogleCancelled, grant.GoogleEmailHasPassword, grant.GoogleEmailNotVerified:
+	default:
+		return fmt.Errorf("save google outcome: unknown outcome %q", input.Outcome)
+	}
+
+	return u.requests.SaveGoogleOutcome(ctx, input.AuthRequestID, input.Outcome, input.Email)
 }

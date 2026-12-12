@@ -2,7 +2,6 @@ package grant
 
 import (
 	"context"
-	"errors"
 
 	"github.com/arvinpaundra/sso/internal/domain/clock"
 	"github.com/arvinpaundra/sso/internal/domain/grant"
@@ -28,5 +27,21 @@ func NewGetGoogleOutcome(requests grant.AuthRequestReader, clock clock.Clock) *G
 }
 
 func (u *GetGoogleOutcome) Execute(ctx context.Context, authRequestID string) (GoogleOutcomeView, error) {
-	return GoogleOutcomeView{}, errors.New("not implemented: google")
+	req, err := u.requests.FindByID(ctx, authRequestID)
+	if err != nil {
+		return GoogleOutcomeView{}, err
+	}
+
+	if req.Expired(u.clock.Now()) {
+		return GoogleOutcomeView{}, grant.ErrAuthRequestNotFound
+	}
+
+	if req.GoogleOutcome == "" {
+		return GoogleOutcomeView{}, grant.ErrNoGoogleOutcome
+	}
+
+	return GoogleOutcomeView{
+		Outcome: req.GoogleOutcome,
+		Email:   req.GoogleOutcomeEmail,
+	}, nil
 }
