@@ -44,12 +44,11 @@ func (r *Repository) Revoke(ctx context.Context, id int64, at time.Time) error {
 	return r.db.
 		WithContext(ctx).
 		Transaction(func(tx *gorm.DB) error {
-			if err := owe(tx, at, "sc.session_id = ?", id); err != nil {
-				return err
-			}
+			var rows []model
 
 			result := tx.
-				Model(&model{}).
+				Model(&rows).
+				Clauses(clause.Returning{Columns: []clause.Column{{Name: "id"}}}).
 				Where("id = ? AND revoked_at IS NULL", id).
 				Update("revoked_at", at)
 			if result.Error != nil {
@@ -60,19 +59,18 @@ func (r *Repository) Revoke(ctx context.Context, id int64, at time.Time) error {
 				return session.ErrSessionNotFound
 			}
 
-			return nil
+			return owe(tx, at, sessionIDs(rows))
 		})
 }
 
 // RevokeAccountSessions ends every live SSO Session of an Account and owes their logout deliveries.
 // It runs on the caller's transaction, so the caller's commit makes both true or neither.
 func RevokeAccountSessions(tx *gorm.DB, accountID int64, at time.Time) error {
-	if err := owe(tx, at, "s.account_id = ?", accountID); err != nil {
-		return err
-	}
+	var rows []model
 
 	err := tx.
-		Model(&model{}).
+		Model(&rows).
+		Clauses(clause.Returning{Columns: []clause.Column{{Name: "id"}}}).
 		Where("account_id = ? AND revoked_at IS NULL", accountID).
 		Update("revoked_at", at).
 		Error
@@ -80,26 +78,38 @@ func RevokeAccountSessions(tx *gorm.DB, accountID int64, at time.Time) error {
 		return fmt.Errorf("revoke account sessions: %w", err)
 	}
 
-	return nil
+	return owe(tx, at, sessionIDs(rows))
 }
 
-// owe inserts one logout delivery for each back-channel Client of the live Sessions that where
-// selects. It must run before those Sessions are revoked, since it reads the ones still live.
-func owe(tx *gorm.DB, at time.Time, where string, args ...any) error {
+// sessionIDs returns the IDs of the Sessions an update ended, so only those owe logout deliveries.
+func sessionIDs(rows []model) []int64 {
+	ids := make([]int64, 0, len(rows))
+	for _, row := range rows {
+		ids = append(ids, row.ID)
+	}
+
+	return ids
+}
+
+// owe inserts one logout delivery for each back-channel Client signed in during the Sessions with the
+// given IDs. It runs after those Sessions are revoked, and only the Sessions that update ended are passed
+// in, so a notice is owed once and never for a Session that was already ended.
+func owe(tx *gorm.DB, at time.Time, ids []int64) error {
+	if len(ids) == 0 {
+		return nil
+	}
+
 	query := `INSERT INTO logout_deliveries (client_id, account_id, sid, created_at, attempts, next_attempt_at)
 		SELECT sc.client_id, s.account_id, s.sid, ?, 0, ?
 		FROM session_clients sc
 		JOIN sessions s ON s.id = sc.session_id
 		JOIN clients c ON c.id = sc.client_id
-		WHERE ` + where + `
-		  AND s.revoked_at IS NULL
+		WHERE sc.session_id IN ?
 		  AND c.backchannel_logout_uri IS NOT NULL
 		  AND c.backchannel_logout_uri <> ''
 		  AND c.deleted_at IS NULL`
 
-	values := append([]any{at, at}, args...)
-
-	if err := tx.Exec(query, values...).Error; err != nil {
+	if err := tx.Exec(query, at, at, ids).Error; err != nil {
 		return fmt.Errorf("owe logout deliveries: %w", err)
 	}
 
