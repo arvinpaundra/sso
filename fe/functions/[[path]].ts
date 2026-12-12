@@ -20,6 +20,9 @@ export const allowList: ReadonlyArray<string> = [
   "/callback/google"
 ]
 
+const allowed = (pathname: string): boolean =>
+  allowList.some((entry) => (entry.endsWith("/") ? pathname.startsWith(entry) : pathname === entry))
+
 /**
  * Forwards an allowed request to `API_ORIGIN` with `redirect: "manual"`, `X-Origin-Secret`,
  * and `X-Real-IP` from `CF-Connecting-IP`; anything else is a 404 that never reaches Go.
@@ -28,7 +31,34 @@ export const proxy = (
   request: Request,
   env: Env,
   fetcher: (request: Request) => Promise<Response>
-): Promise<Response> => Promise.resolve(new Response("not implemented: FR1-T6", { status: 500 }))
+): Promise<Response> => {
+  const url = new URL(request.url)
+  if (!allowed(url.pathname)) {
+    return Promise.resolve(new Response("Not found", { status: 404 }))
+  }
+
+  // The browser's own copies of these two headers are dropped: Go trusts only what this sets.
+  const headers = new Headers(request.headers)
+  headers.set("X-Origin-Secret", env.ORIGIN_SECRET)
+
+  const clientIP = request.headers.get("CF-Connecting-IP")
+  if (clientIP === null) {
+    headers.delete("X-Real-IP")
+  } else {
+    headers.set("X-Real-IP", clientIP)
+  }
+
+  // A streamed body needs `duplex` in Node's fetch; Workers ignores it.
+  const init = {
+    method: request.method,
+    headers,
+    body: request.body,
+    redirect: "manual",
+    duplex: "half"
+  } as RequestInit
+
+  return fetcher(new Request(env.API_ORIGIN + url.pathname + url.search, init))
+}
 
 export const onRequest = ({ request, env }: { request: Request; env: Env }) =>
   proxy(request, env, (upstream) => fetch(upstream))
