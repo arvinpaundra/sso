@@ -114,6 +114,9 @@ type Server struct {
 	Mail   *Mailbox
 	VocaID int64
 
+	// SigningKey signs the provider's tokens.
+	SigningKey *ecdsa.PrivateKey
+
 	// Backchannel receives the back-channel logout notices sent to the Clients.
 	Backchannel *Backchannel
 
@@ -179,6 +182,7 @@ func New(t *testing.T) *Server {
 		Clock:       clock,
 		Google:      google,
 		Mail:        mailbox,
+		SigningKey:  key,
 		Backchannel: backchannel,
 		server:      server,
 		logs:        logs,

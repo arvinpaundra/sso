@@ -23,7 +23,7 @@ func (p *Provider) IDTokenHint(ctx context.Context, hint string) (IDTokenHint, e
 
 	claims, err := op.VerifyIDTokenHint[*oidc.IDTokenClaims](ctx, hint, p.op.IDTokenHintVerifier(ctx))
 
-	var expired *op.IDTokenHintExpiredError
+	var expired op.IDTokenHintExpiredError
 	if errors.As(err, &expired) {
 		err = nil
 	}
