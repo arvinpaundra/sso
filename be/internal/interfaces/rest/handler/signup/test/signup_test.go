@@ -279,8 +279,8 @@ func TestSignUpRefusesInvalidDetails(t *testing.T) {
 		{"no name", func(b map[string]any) { delete(b, "name") }},
 		{"invalid email", func(b map[string]any) { b["email"] = "ada@example" }},
 		{"empty email", func(b map[string]any) { b["email"] = "" }},
-		{"password under 10 characters", func(b map[string]any) { b["password"] = "123456789" }},
-		{"password of 9 characters in 18 bytes", func(b map[string]any) { b["password"] = strings.Repeat("é", 9) }},
+		{"password under 8 characters", func(b map[string]any) { b["password"] = "1234567" }},
+		{"password of 7 characters in 14 bytes", func(b map[string]any) { b["password"] = strings.Repeat("é", 7) }},
 		{"password over 72 bytes", func(b map[string]any) { b["password"] = strings.Repeat("a", 73) }},
 		{"no password", func(b map[string]any) { delete(b, "password") }},
 	}
@@ -311,7 +311,7 @@ func TestSignUpAcceptsTheShortestPassword(t *testing.T) {
 	s := apptest.New(t)
 
 	body := adaSignUp("")
-	body["password"] = strings.Repeat("é", 10)
+	body["password"] = strings.Repeat("é", 8)
 
 	wantLinkSent(t, signUp(t, s, body), adaEmail)
 }

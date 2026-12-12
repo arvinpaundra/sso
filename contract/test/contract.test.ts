@@ -34,7 +34,7 @@ describe("contract", () => {
     ["email", Email, ["ada@example.com", "a.b+c@sub.example.co"], ["", "ada", "ada@example", "a b@example.com", `${"a".repeat(250)}@x.io`]],
     ["password", Password, ["x", "a".repeat(72), "é".repeat(36)], ["", "a".repeat(73), "é".repeat(37)]],
     ["name", Name, ["Ada", "Ada Lovelace", "a".repeat(100)], ["", "   ", "a".repeat(101)]],
-    ["new password", NewPassword, ["a".repeat(10), "é".repeat(10), "a".repeat(72), "😀".repeat(10)], ["", "a".repeat(9), "😀".repeat(9), "a".repeat(73), "é".repeat(37)]]
+    ["new password", NewPassword, ["a".repeat(8), "é".repeat(8), "a".repeat(72), "😀".repeat(8)], ["", "a".repeat(7), "😀".repeat(7), "a".repeat(73), "é".repeat(37)]]
   ] as const)("%s", (_, schema, valid, invalid) => {
     for (const v of valid) expect(ok(schema, v)).toBe(true)
     for (const v of invalid) expect(ok(schema, v)).toBe(false)

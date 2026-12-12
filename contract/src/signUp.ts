@@ -11,9 +11,9 @@ export const Name = Schema.String.check(
   Schema.isPattern(/\S/)
 )
 
-/** At least 10 characters, counted as code points; at most 72 bytes, since bcrypt reads no further. */
+/** At least 8 characters, counted as code points; at most 72 bytes, since bcrypt reads no further. */
 export const NewPassword = Schema.String.check(
-  Schema.makeFilter((password: string) => [...password].length >= 10 || "at least 10 characters"),
+  Schema.makeFilter((password: string) => [...password].length >= 8 || "at least 8 characters"),
   Schema.makeFilter((password: string) => new TextEncoder().encode(password).length <= 72 || "at most 72 bytes")
 )
 
