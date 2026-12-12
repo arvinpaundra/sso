@@ -25,17 +25,6 @@ const (
 // ProviderGoogle names Google in identities.provider.
 const ProviderGoogle = "google"
 
-// Account is one person's identity on the platform.
-type Account struct {
-	ID             int64
-	Subject        string
-	Name           string
-	Email          string
-	EmailConfirmed bool
-	PasswordHash   string
-	PictureURL     string
-}
-
 // AccountReader finds live Accounts. Each method returns ErrAccountNotFound when there is none.
 type AccountReader interface {
 	FindByID(ctx context.Context, id int64) (*Account, error)
