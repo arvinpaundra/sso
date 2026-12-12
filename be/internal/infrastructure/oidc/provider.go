@@ -75,10 +75,14 @@ func NewProvider(
 	}
 
 	opConfig := &op.Config{
-		CodeMethodS256: true,
+		CodeMethodS256:                    true,
+		BackChannelLogoutSupported:        true,
+		BackChannelLogoutSessionSupported: true,
 	}
 
-	var opts []op.Option
+	opts := []op.Option{
+		op.WithCustomEndSessionEndpoint(op.NewEndpoint("logout")),
+	}
 	if config.AllowInsecure {
 		opts = append(opts, op.WithAllowInsecure())
 	}
@@ -329,15 +333,25 @@ func (s *storage) SetUserinfoFromScopes(ctx context.Context, userinfo *oidc.User
 	return nil
 }
 
-// SetUserinfoFromToken serves the profile claims for a token that carries no scopes of its own.
-// SetUserinfoFromRequest adds the SSO Session's sid to the ID token, so a Client can match a logout token to
-// the session it started.
-func (s *storage) SetUserinfoFromRequest(_ context.Context, userinfo *oidc.UserInfo, _ op.IDTokenRequest, _ []string) error {
-	userinfo.AppendClaims("sid", "not implemented: FR2-T2")
+// SetUserinfoFromRequest adds the SSO Session's sid to the ID token, so a Client can match a logout token to the
+// session it started. An Auth Request without a session has no sid to add.
+func (s *storage) SetUserinfoFromRequest(ctx context.Context, userinfo *oidc.UserInfo, request op.IDTokenRequest, _ []string) error {
+	authReq, ok := request.(*authRequest)
+	if !ok || authReq.req.SessionID == nil {
+		return nil
+	}
+
+	sid, err := s.sessions.SID(ctx, *authReq.req.SessionID)
+	if err != nil {
+		return err
+	}
+
+	userinfo.AppendClaims("sid", sid)
 
 	return nil
 }
 
+// SetUserinfoFromToken serves the profile claims for a token that carries no scopes of its own.
 func (s *storage) SetUserinfoFromToken(ctx context.Context, userinfo *oidc.UserInfo, _, subject, _ string) error {
 	return s.SetUserinfoFromScopes(ctx, userinfo, subject, "", []string{oidc.ScopeProfile, oidc.ScopeEmail})
 }
