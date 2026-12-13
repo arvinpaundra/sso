@@ -1,7 +1,6 @@
 .DS_Store
 .env
 .env.local
-*.pem
 .verify-last.log
 *.log
 *.out
