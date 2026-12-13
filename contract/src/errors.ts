@@ -40,6 +40,21 @@ export class ResetLinkExpired extends Schema.TaggedError<ResetLinkExpired>()(
   "ResetLinkExpired", fields, { httpApiStatus: 410 }
 ) {}
 
+/**
+ * Sign-up with an email that already has an Account: nothing was created, changed or sent.
+ * `state` says how the Person goes on: sign in with their password, sign in with Google, or confirm
+ * the email first. `email` is the address that was submitted, normalized.
+ */
+export class AccountExists extends Schema.TaggedError<AccountExists>()(
+  "AccountExists",
+  {
+    message: Schema.String,
+    email: Schema.String,
+    state: Schema.Literals(["password", "google", "unconfirmed"])
+  },
+  { httpApiStatus: 409 }
+) {}
+
 /** The sign-out confirmation expired, was used, or belongs to another browser: the Person stays signed in. */
 export class SignOutRequestExpired extends Schema.TaggedError<SignOutRequestExpired>()(
   "SignOutRequestExpired", fields, { httpApiStatus: 410 }

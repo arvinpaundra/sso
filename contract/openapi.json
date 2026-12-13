@@ -317,6 +317,16 @@
               }
             }
           },
+          "409": {
+            "description": "AccountExists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountExistsEncoded"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Unexpected",
             "content": {
@@ -876,6 +886,38 @@
           "_tag",
           "message",
           "email"
+        ],
+        "additionalProperties": false
+      },
+      "AccountExistsEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "AccountExists"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "password",
+              "google",
+              "unconfirmed"
+            ]
+          }
+        },
+        "required": [
+          "_tag",
+          "message",
+          "email",
+          "state"
         ],
         "additionalProperties": false
       },

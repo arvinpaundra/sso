@@ -1,5 +1,6 @@
 import {
   type Account,
+  type AccountExists,
   type LinkExpired,
   type LinkSent,
   type SendLinkRequest,
@@ -48,7 +49,7 @@ export class SsoClient extends Context.Service<SsoClient, {
   readonly me: Effect.Effect<Account, NotSignedIn | Unexpected>
   googleOutcome(authRequestID: string): Effect.Effect<GoogleOutcome, NotFound | Unexpected>
   signOut(request: SignOutRequest): Effect.Effect<SignedOut, SignOutRequestExpired | Unexpected>
-  signUp(request: SignUpRequest): Effect.Effect<LinkSent, Unexpected>
+  signUp(request: SignUpRequest): Effect.Effect<LinkSent, AccountExists | Unexpected>
   confirmEmail(token: string): Effect.Effect<SignedIn, LinkExpired | Unexpected>
   sendLink(request: SendLinkRequest): Effect.Effect<LinkSent, Unexpected>
   sendResetLink(request: SendResetLinkRequest): Effect.Effect<LinkSent, Unexpected>

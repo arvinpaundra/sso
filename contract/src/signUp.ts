@@ -1,6 +1,6 @@
 import { Schema } from "effect"
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api"
-import { LinkExpired, Unexpected } from "./errors.ts"
+import { AccountExists, LinkExpired, Unexpected } from "./errors.ts"
 import { AuthRequestID, Email, SignedIn } from "./signIn.ts"
 
 // ───── Schemas ─────
@@ -27,8 +27,8 @@ export const SignUpRequest = Schema.Struct({
 export type SignUpRequest = typeof SignUpRequest.Type
 
 /**
- * The address a link went to. Sign-up and resend answer it whether or not the email has an Account,
- * so the page can't tell which emails do.
+ * The address a link went to. Resend answers it whether or not the email has an Account, so the page
+ * can't tell which emails do.
  */
 export const LinkSent = Schema.Struct({ email: Schema.String })
 export type LinkSent = typeof LinkSent.Type
@@ -51,7 +51,7 @@ export class SignUpGroup extends HttpApiGroup.make("signUp").add(
   HttpApiEndpoint.post("signUp", "/sign-up", {
     payload: SignUpRequest,
     success: LinkSent,
-    error: [Unexpected]
+    error: [AccountExists, Unexpected]
   }),
   /** Confirms the email, starts the SSO Session and answers where the browser goes next. */
   HttpApiEndpoint.post("confirmEmail", "/confirm-email", {
