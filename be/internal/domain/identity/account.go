@@ -22,6 +22,8 @@ type Account struct {
 	PictureURL        string
 	SignsInWithGoogle bool
 	GoogleName        string
+	// DeletedAt is set by Delete, and is nil for a live Account.
+	DeletedAt *time.Time
 }
 
 // NewPasswordAccount returns the Account of a sign-up. Its email is unconfirmed until the Person
@@ -100,6 +102,17 @@ func (a *Account) HasPassword() bool {
 func (a *Account) ChangePassword(passwordHash string, at time.Time) {
 	a.PasswordHash = passwordHash
 	a.ConfirmEmail(at)
+}
+
+// Delete ends the Account at the given time. Its row stays, so its Subject is never given to another
+// Account, but everything that names the Person is blanked: the name, the email, the password and the
+// picture.
+func (a *Account) Delete(at time.Time) {
+	a.DeletedAt = &at
+	a.Name = ""
+	a.Email = ""
+	a.PasswordHash = ""
+	a.PictureURL = ""
 }
 
 // SignInState tells the sign-in app how an email's Account signs in.

@@ -81,6 +81,36 @@ func RevokeAccountSessions(tx *gorm.DB, accountID int64, at time.Time) error {
 	return owe(tx, at, sessionIDs(rows))
 }
 
+// OweAccountDeleted owes one deletion notice to each Client still linked to an Account, when the Client has
+// an address for those notices. A deletion notice is about the whole Account, so it names no SSO Session.
+// It runs on the caller's transaction, and it must run before the Connections are revoked, since only the
+// live ones are linked.
+func OweAccountDeleted(tx *gorm.DB, accountID int64, at time.Time) error {
+	query := `INSERT INTO logout_deliveries
+			(client_id, account_id, sid, event, created_at, attempts, next_attempt_at)
+		SELECT cn.client_id, cn.account_id, CAST(NULL AS UUID), ?, ?, 0, ?
+		FROM connections cn
+		JOIN clients c ON c.id = cn.client_id
+		WHERE cn.account_id = ?
+		  AND cn.revoked_at IS NULL
+		  AND c.deleted_at IS NULL
+		  AND c.account_deletion_uri IS NOT NULL
+		  AND c.account_deletion_uri <> ''`
+
+	err := tx.Exec(
+		query,
+		string(session.EventAccountDeleted),
+		at,
+		at,
+		accountID,
+	).Error
+	if err != nil {
+		return fmt.Errorf("owe account deletion notices: %w", err)
+	}
+
+	return nil
+}
+
 // FailLogoutDeliveries gives up the logout notices owed to a Client for an Account that are neither
 // delivered nor given up yet. It runs on the caller's transaction, so the caller's commit makes it true
 // or nothing at all.

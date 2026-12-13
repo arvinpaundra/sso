@@ -1,11 +1,9 @@
 package account
 
 import (
-	"errors"
 	"net/http"
 
 	appclient "github.com/arvinpaundra/sso/internal/application/client"
-	appgrant "github.com/arvinpaundra/sso/internal/application/grant"
 )
 
 // Unlink answers POST /account/unlink. The Client authenticates, then shows the ID token of a sign-in it holds;
@@ -28,29 +26,12 @@ func (h *Handler) Unlink(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	hint, err := h.deps.IDTokenHint(ctx, idToken)
-	if err != nil {
-		loginRequired(w)
-
+	accountID, ok := h.proveSignIn(w, r, found.ID, idToken)
+	if !ok {
 		return
 	}
 
-	accountID, err := h.deps.CheckProofOfSignIn.Execute(ctx, appgrant.ProofInput{
-		AuthRequestID: hint.AuthRequestID,
-		ClientID:      found.ID,
-	})
-	if errors.Is(err, appgrant.ErrProofRefused) {
-		loginRequired(w)
-
-		return
-	}
-	if err != nil {
-		h.unexpected(w, err)
-
-		return
-	}
-
-	err = h.deps.UnlinkClient.Execute(ctx, appclient.UnlinkClientInput{
+	err := h.deps.UnlinkClient.Execute(ctx, appclient.UnlinkClientInput{
 		AccountID: accountID,
 		ClientID:  found.ID,
 	})

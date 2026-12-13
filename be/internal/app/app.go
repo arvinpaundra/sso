@@ -219,8 +219,9 @@ func New(deps Deps) (http.Handler, error) {
 			infraclient.NewUnlinkUnitOfWork(deps.DB),
 			deps.Clock,
 		),
-		IDTokenHint: provider.IDTokenHint,
-		Logger:      deps.Logger,
+		DeleteAccount: appidentity.NewDeleteAccount(unitOfWork, deps.Clock),
+		IDTokenHint:   provider.IDTokenHint,
+		Logger:        deps.Logger,
 	})
 
 	accountLookup := accountlookup.New(accountlookup.Deps{

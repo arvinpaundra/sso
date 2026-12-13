@@ -114,6 +114,21 @@ type Tx interface {
 	// EndSessions ends every SSO Session of the Account that is still live, and owes the Clients
 	// their logout notices.
 	EndSessions(ctx context.Context, accountID int64, at time.Time) error
+	// OweAccountDeletedNotices owes each Client still linked to the Account its deletion notice, when
+	// the Client takes those notices.
+	OweAccountDeletedNotices(ctx context.Context, accountID int64, at time.Time) error
+	// RevokeConnections ends every live Connection of the Account, so no Client stays linked to it.
+	RevokeConnections(ctx context.Context, accountID int64, at time.Time) error
+	// RevokeAuthRequests revokes the Account's Auth Requests that are not revoked yet.
+	RevokeAuthRequests(ctx context.Context, accountID int64, at time.Time) error
+	// ForgetEmail blanks the email wherever a sign-in kept it: the Account's Sign-in Failures, and the
+	// Auth Requests that carry it, whoever they belong to.
+	ForgetEmail(ctx context.Context, accountID int64, email string, at time.Time) error
+	// DeleteIdentities ends the Account's Identities and blanks what they name the Person by. The
+	// rows stay.
+	DeleteIdentities(ctx context.Context, accountID int64, at time.Time) error
+	// DeleteAccount saves the Account as deleted and blanked. Its row stays.
+	DeleteAccount(ctx context.Context, account *Account) error
 	Commit() error
 	Rollback() error
 }

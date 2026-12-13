@@ -51,7 +51,11 @@ func (u *ConfirmEmail) Execute(ctx context.Context, token string) (ConfirmedEmai
 		return ConfirmedEmail{}, fmt.Errorf("find confirmation link: %w", err)
 	}
 
+	// An Account that was deleted leaves its links behind, and those answer as expired, with no email.
 	account, err := tx.Accounts().FindByID(ctx, link.AccountID)
+	if errors.Is(err, identity.ErrAccountNotFound) {
+		return ConfirmedEmail{}, identity.ErrConfirmationLinkExpired
+	}
 	if err != nil {
 		return ConfirmedEmail{}, fmt.Errorf("find account of link: %w", err)
 	}

@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/arvinpaundra/sso/internal/domain/identity"
+	infraclient "github.com/arvinpaundra/sso/internal/infrastructure/client"
+	infragrant "github.com/arvinpaundra/sso/internal/infrastructure/grant"
 	infrasession "github.com/arvinpaundra/sso/internal/infrastructure/session"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -513,6 +515,83 @@ func (t *transaction) UpdateProfile(ctx context.Context, account *identity.Accou
 		Error
 	if err != nil {
 		return fmt.Errorf("update google identity name: %w", err)
+	}
+
+	return nil
+}
+
+// OweAccountDeletedNotices owes the deletion notices of the Account in this transaction.
+func (t *transaction) OweAccountDeletedNotices(ctx context.Context, accountID int64, at time.Time) error {
+	return infrasession.OweAccountDeleted(t.db.WithContext(ctx), accountID, at)
+}
+
+// RevokeConnections ends the Account's live Connections in this transaction.
+func (t *transaction) RevokeConnections(ctx context.Context, accountID int64, at time.Time) error {
+	return infraclient.RevokeAccountConnections(t.db.WithContext(ctx), accountID, at)
+}
+
+// RevokeAuthRequests revokes the Account's Auth Requests in this transaction.
+func (t *transaction) RevokeAuthRequests(ctx context.Context, accountID int64, at time.Time) error {
+	return infragrant.RevokeAccountAuthRequests(t.db.WithContext(ctx), accountID, at)
+}
+
+// ForgetEmail blanks the email in the Account's Sign-in Failures and in the Auth Requests that keep it.
+// The failures are kept, with cleared_at stamped on those that were not cleared yet.
+func (t *transaction) ForgetEmail(ctx context.Context, accountID int64, email string, at time.Time) error {
+	db := t.db.WithContext(ctx)
+
+	err := db.
+		Model(&signInFailureModel{}).
+		Where("email = ?", email).
+		Updates(map[string]any{
+			"email":      "",
+			"cleared_at": gorm.Expr("COALESCE(cleared_at, ?)", at),
+		}).
+		Error
+	if err != nil {
+		return fmt.Errorf("forget email in sign-in failures: %w", err)
+	}
+
+	return infragrant.ForgetEmail(db, accountID, email)
+}
+
+// DeleteIdentities ends the Account's live Identities. Their provider subject, email and name are blanked,
+// so the same provider login can start a new Account, and the rows stay.
+func (t *transaction) DeleteIdentities(ctx context.Context, accountID int64, at time.Time) error {
+	err := t.db.WithContext(ctx).
+		Model(&identityModel{}).
+		Where("account_id = ? AND deleted_at IS NULL", accountID).
+		Updates(map[string]any{
+			"deleted_at":       at,
+			"provider_subject": "",
+			"email":            "",
+			"name":             nil,
+		}).
+		Error
+	if err != nil {
+		return fmt.Errorf("delete identities: %w", err)
+	}
+
+	return nil
+}
+
+// DeleteAccount saves a deleted Account: its deleted_at and updated_at, and the blanked name, email,
+// password and picture. It names its columns, so that the update can never touch the rest of the row.
+func (t *transaction) DeleteAccount(ctx context.Context, account *identity.Account) error {
+	err := t.db.WithContext(ctx).
+		Model(&accountModel{}).
+		Where("id = ? AND deleted_at IS NULL", account.ID).
+		Updates(map[string]any{
+			"deleted_at":    account.DeletedAt,
+			"updated_at":    account.DeletedAt,
+			"name":          account.Name,
+			"email":         account.Email,
+			"password_hash": nullableString(account.PasswordHash),
+			"picture_url":   nullableString(account.PictureURL),
+		}).
+		Error
+	if err != nil {
+		return fmt.Errorf("delete account: %w", err)
 	}
 
 	return nil
