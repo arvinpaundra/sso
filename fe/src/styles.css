@@ -474,6 +474,172 @@ a.back:hover {
   font-family: var(--f-mono);
 }
 
+/* Stroke icons, drawn in the current colour */
+.i {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Profile card: the signed-in account, and the form that edits it */
+.pcard {
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow:
+    0 1px 2px rgba(28, 25, 23, 0.04),
+    0 12px 32px -12px rgba(28, 25, 23, 0.12);
+}
+
+.solo .auth-card.wide {
+  width: min(440px, 100%);
+}
+
+.pbody {
+  padding: 24px;
+}
+
+.pbody .alert {
+  margin-bottom: 20px;
+}
+
+.pid {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px;
+}
+
+.pwho {
+  min-width: 0;
+}
+
+.avatar-lg {
+  width: 56px;
+  height: 56px;
+  font: 600 18px/1 var(--f-display);
+}
+
+.pname {
+  font: 600 16px/24px var(--f-display);
+  letter-spacing: -0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pmail {
+  color: var(--muted);
+  font-size: var(--small);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pfoot {
+  border-radius: 0 0 12px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 14px 24px;
+  border-top: 1px solid var(--line);
+  background: var(--sunken);
+}
+
+.pfoot .btn {
+  height: 40px;
+  width: auto;
+}
+
+.aref {
+  display: block;
+  margin-top: 4px;
+  font-size: var(--tiny);
+}
+
+.aref code {
+  font-family: var(--f-mono);
+  white-space: nowrap;
+}
+
+.btn-quiet {
+  background: none;
+  color: var(--ink-2);
+}
+
+.btn-quiet:hover {
+  background: var(--line);
+}
+
+.pacts {
+  display: flex;
+  margin-left: auto;
+  flex: none;
+}
+
+/* Icon buttons: no border or background until hovered or pressed; the label shows on hover and focus */
+.ibtn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: var(--r-btn);
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.ibtn .i {
+  width: 18px;
+  height: 18px;
+}
+
+.ibtn:hover {
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.ibtn:active {
+  background: var(--line);
+  color: var(--ink);
+}
+
+.ibtn[disabled] {
+  cursor: not-allowed;
+  background: none;
+  color: var(--muted);
+}
+
+.ibtn::after {
+  content: attr(aria-label);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  right: 0;
+  padding: 4px 8px;
+  border-radius: var(--r-sm);
+  background: var(--dark);
+  color: #fff;
+  font-size: var(--tiny);
+  line-height: 16px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ibtn:hover::after,
+.ibtn:focus-visible::after {
+  opacity: 1;
+}
+
 /* Phone: the art panel goes; the logo moves into the form */
 @media (max-width: 760px) {
   /* minmax(0, 1fr) keeps the column at the viewport width, so the form can't push it wider. */

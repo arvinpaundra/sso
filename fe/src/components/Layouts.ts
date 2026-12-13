@@ -67,14 +67,31 @@ export const SplitLayout = <M, C extends View.Children<M>>(h: Html.H<M>, options
     )
   )
 
-/** A single column with the Client's logo above the heading, or none with no Client. */
+/**
+ * A single icon, drawn with strokes in the current colour. Decorative, so it is hidden from
+ * assistive tech; the button or notice it sits in carries the words.
+ */
+export const Icon = <M, C extends View.Children<M>>(h: Html.H<M>, shapes: C) =>
+  h.svg
+    .class("i")
+    .attrs({
+      viewBox: "0 0 24 24",
+      "aria-hidden": "true"
+    })
+    .children(shapes)
+
+/**
+ * A single column with the Client's logo above the heading, or none with no Client. The `wide`
+ * column is for the profile card and its form.
+ */
 export const SoloLayout = <M, C extends View.Children<M>>(h: Html.H<M>, options: {
   readonly brand: Brand | undefined
+  readonly wide?: boolean
   readonly children: C
 }) =>
   h.div.class("solo").children(
     h.div.class("auth-form").children(
-      h.div.class("auth-card").children(
+      h.div.class(options.wide === true ? "auth-card wide" : "auth-card").children(
         options.brand === undefined ? null : h.div.class("auth-logo").children(Logo(h, options.brand)),
         options.children
       )
