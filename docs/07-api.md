@@ -30,6 +30,14 @@ The bodies are the contract's (`contract/openapi.json`): a success Schema, or a 
 | POST | `/api/reset-links/check` | public; JSON with the issuer's `Origin` | 200 `{email}` | the Reset Link's token, which stays unused (ADR 43); 410 ResetLinkExpired, 500 Unexpected |
 | POST | `/api/reset-password` | public; JSON with the issuer's `Origin` | 200 `{redirect}`, sets `__Host-sid` | `{token, password}`; ends every other SSO Session of the Account (ADR 42); 410 ResetLinkExpired, 500 Unexpected |
 
+## Clients' servers (`/api`, ADR 56)
+
+Called by a Client's own server, with the Client's credentials and no `Origin`. The bodies are the contract's, as above.
+
+| Method | Path | Auth | Success | Notes |
+|---|---|---|---|---|
+| POST | `/api/accounts/lookup` | `client_secret_basic` | 200 `{accounts}` | `{subjects}`, 1 to 200; only Accounts linked to that Client, the others are left out without a reason; 401 InvalidClient, 500 Unexpected |
+
 ## Google (ADRs 15, 29, 31, 32)
 
 | Method | Path | Auth | Success | Notes |
