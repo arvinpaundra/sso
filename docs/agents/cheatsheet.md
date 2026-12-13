@@ -9,6 +9,8 @@ Idioms workers had to discover, added by the decision thread after each feature 
 - It advertises back-channel logout but does not send logout tokens. We send them.
 - `op.VerifyIDTokenHint` returns an expired hint's claims together with an `op.IDTokenHintExpiredError` **value**. Match it with `var expired op.IDTokenHintExpiredError`; `errors.As` with a pointer (`*op.IDTokenHintExpiredError`) compiles but never matches.
 - Outside the library's own requests the issuer isn't in the context: set it with `op.ContextWithIssuer(ctx, issuer)` before calling a verifier.
+- The ID that `CreateAccessToken` returns is the access token's `jti`, and `SetUserinfoFromToken` gets it back as `tokenID`. `AppendClaims("jti", …)` in `SetUserinfoFromRequest` gives the ID token one, which `op.VerifyIDTokenHint` returns as `claims.JWTID`.
+- `/userinfo` answers 403 when `SetUserinfoFromToken` returns an error, and 401 only for a token that is missing or doesn't verify.
 
 ## Tests
 
@@ -28,6 +30,8 @@ Idioms workers had to discover, added by the decision thread after each feature 
 
 - `db.Raw(...).Scan(&b)` can't read a Postgres `bytea` into a `[]byte`; use `db.Raw(...).Row().Scan(&b)`.
 - A `[]byte` argument to `db.Raw` or `db.Exec` is expanded like a slice into several values. Pass bytes as hex: `decode(?, 'hex')` with `hex.EncodeToString(b)`.
+- In a raw `INSERT … SELECT`, a NULL for a `uuid` column needs its type: `CAST(NULL AS UUID)`.
+- A write that spans contexts stays in one transaction: each context's `infrastructure` package exports a function that takes the caller's `*gorm.DB` transaction, like `RevokeAccountSessions`.
 
 ## golang.org/x/crypto/bcrypt
 
