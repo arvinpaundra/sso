@@ -4,6 +4,7 @@ import { SignUpGroup } from "./signUp.ts"
 import { ResetPasswordGroup } from "./resetPassword.ts"
 import { ProfileGroup } from "./profile.ts"
 import { SignOutGroup } from "./signOut.ts"
+import { AccountsGroup } from "./accounts.ts"
 
 /**
  * Our own JSON API. Go implements it; the app calls it through `HttpApiClient.make(SsoApi)`.
@@ -14,6 +15,7 @@ export class SsoApi extends HttpApi.make("sso")
   .add(SignUpGroup)
   .add(SignOutGroup)
   .add(ResetPasswordGroup)
+  .add(AccountsGroup)
   .add(ProfileGroup)
   .prefix("/api")
   .annotateMerge(OpenApi.annotations({ title: "SSO API" }))

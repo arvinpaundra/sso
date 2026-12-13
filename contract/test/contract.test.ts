@@ -4,6 +4,7 @@ import { OpenApi } from "effect/http-api"
 import { SsoApi } from "../src/api.ts"
 import { Email, Password } from "../src/signIn.ts"
 import { Name, NewPassword } from "../src/signUp.ts"
+import { LookUpAccountsRequest } from "../src/accounts.ts"
 import committed from "../openapi.json"
 
 const ok = (schema: Schema.Top, input: unknown) =>
@@ -23,6 +24,7 @@ describe("contract", () => {
       "get /api/google-outcome",
       "get /api/me",
       "patch /api/me",
+      "post /api/accounts/lookup",
       "post /api/confirm-email",
       "post /api/confirmation-links",
       "post /api/reset-links",
@@ -42,5 +44,14 @@ describe("contract", () => {
   ] as const)("%s", (_, schema, valid, invalid) => {
     for (const v of valid) expect(ok(schema, v)).toBe(true)
     for (const v of invalid) expect(ok(schema, v)).toBe(false)
+  })
+
+  test("a look-up takes 1 to 200 subjects", () => {
+    const request = (count: number) => ({ subjects: Array.from({ length: count }, () => "acc_a") })
+
+    expect(ok(LookUpAccountsRequest, request(0))).toBe(false)
+    expect(ok(LookUpAccountsRequest, request(1))).toBe(true)
+    expect(ok(LookUpAccountsRequest, request(200))).toBe(true)
+    expect(ok(LookUpAccountsRequest, request(201))).toBe(false)
   })
 })

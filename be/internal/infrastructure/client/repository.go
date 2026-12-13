@@ -92,8 +92,9 @@ func (r *Repository) findLive(ctx context.Context, condition string, arg any) (*
 	}, nil
 }
 
-// Record inserts the Connection on first use and moves last_used_at on every later one.
-// first_used_at is never changed after the insert.
+// Record inserts the Connection on first use and moves last_used_at on every later one. A sign-in
+// after an unlink clears revoked_at, so the Account is linked again. first_used_at is never changed
+// after the insert.
 func (r *Repository) Record(ctx context.Context, accountID, clientID int64, at time.Time) error {
 	row := connectionRow{
 		AccountID:   accountID,
@@ -109,7 +110,8 @@ func (r *Repository) Record(ctx context.Context, accountID, clientID int64, at t
 				{Name: "account_id"},
 				{Name: "client_id"},
 			},
-			DoUpdates: clause.AssignmentColumns([]string{"last_used_at"}),
+			// The inserted row has no revoked_at, so copying it from the insert sets it to NULL.
+			DoUpdates: clause.AssignmentColumns([]string{"last_used_at", "revoked_at"}),
 		}).
 		Create(&row).
 		Error
