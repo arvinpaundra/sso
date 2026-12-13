@@ -2,7 +2,7 @@ import type { Account } from "@sso/contract"
 import type { Html } from "@effect/ui/html"
 
 /** The initials of a name, for the avatar when there is no picture. */
-const initials = (name: string): string =>
+export const initials = (name: string): string =>
   name
     .split(/\s+/)
     .filter((part) => part !== "")
