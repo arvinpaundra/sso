@@ -3,7 +3,6 @@ import { Html } from "@effect/ui/html"
 import { Unexpected } from "@sso/contract"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { AccountCard } from "../components/AccountCard.ts"
 import { SoloLayout } from "../components/Layouts.ts"
 import { Me } from "../queries/Me.ts"
 import { LoginPage } from "./login/LoginPage.ts"
@@ -51,7 +50,7 @@ export const HomePageNoDeps = Html.component({
           key: "login",
           props: { authRequestId: "", clientId: "", email: "" }
         }),
-      onSuccess: ({ value: account }) =>
+      onSuccess: () =>
         model.failure !== null
           ? SignOutFailed(h, { brand: undefined, reference: model.failure.reference })
           : SoloLayout(h, {
@@ -59,16 +58,7 @@ export const HomePageNoDeps = Html.component({
             children: [
               h.h1.class("h1").children("You're signed in"),
               h.p.class("sub").children("Every app signs you in with this account automatically."),
-              AccountCard(h, account),
-              model.submitting
-                ? h.button.attr("type", "button").class("btn btn-secondary btn-busy").disabled(true).children(
-                  "Signing out…"
-                )
-                : h.button
-                  .attr("type", "button")
-                  .class("btn btn-secondary")
-                  .on("click", HomeMessage.ClickedSignOut())
-                  .children("Sign out")
+              h.p.children("not implemented: FR5-T2")
             ]
           })
     })
