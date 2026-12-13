@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Tag to release, e.g. v1.0.0"
+        description: "Tag to release, e.g. v0.4.0"
         required: true
 permissions:
   contents: read
@@ -17,15 +17,120 @@ concurrency:
   cancel-in-progress: false
 env:
   TAG: ${{ inputs.tag || github.ref_name }}
+  IMAGE: ghcr.io/${{ github.repository }}-api
+  API_HOST: ${{ vars.API_HOST }}
+  API_TARGET_IP: ${{ vars.API_TARGET_IP }}
 jobs:
   api:
+    runs-on: ubuntu-24.04-arm # the kube-oci node is arm64
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ env.TAG }}
+
+      - name: image
+        run: |
+          echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker build -f be/Containerfile -t "$IMAGE:$TAG" be
+          docker push "$IMAGE:$TAG"
+
+      - name: kubeconfig
+        env:
+          KUBECONFIG_B64: ${{ secrets.KUBECONFIG }}
+        run: |
+          mkdir -p ~/.kube
+          echo "$KUBECONFIG_B64" | base64 -d > ~/.kube/config
+          chmod 600 ~/.kube/config
+
+      # Built with kubectl rather than a YAML template: the signing key and the TLS pair are multi-line PEM.
+      - name: secret
+        env:
+          SSO_DATABASE_URL: ${{ secrets.SSO_DATABASE_URL }}
+          SSO_ISSUER: ${{ vars.SSO_ISSUER }}
+          SSO_SIGNING_KEY: ${{ secrets.SSO_SIGNING_KEY }}
+          SSO_GOOGLE_CLIENT_ID: ${{ secrets.SSO_GOOGLE_CLIENT_ID }}
+          SSO_GOOGLE_CLIENT_SECRET: ${{ secrets.SSO_GOOGLE_CLIENT_SECRET }}
+          SSO_ORIGIN_SECRET: ${{ secrets.SSO_ORIGIN_SECRET }}
+          SSO_TLS_CERT: ${{ secrets.SSO_TLS_CERT }}
+          SSO_TLS_KEY: ${{ secrets.SSO_TLS_KEY }}
+          SSO_RESEND_API_KEY: ${{ secrets.SSO_RESEND_API_KEY }}
+          SSO_MAIL_FROM: ${{ vars.SSO_MAIL_FROM }}
+        run: |
+          kubectl apply -f deploy/k8s/namespace.yaml
+
+          kubectl -n sso create secret generic sso-api \
+            --from-literal=SSO_DATABASE_URL="$SSO_DATABASE_URL" \
+            --from-literal=SSO_ISSUER="$SSO_ISSUER" \
+            --from-literal=SSO_SIGNING_KEY="$SSO_SIGNING_KEY" \
+            --from-literal=SSO_GOOGLE_CLIENT_ID="$SSO_GOOGLE_CLIENT_ID" \
+            --from-literal=SSO_GOOGLE_CLIENT_SECRET="$SSO_GOOGLE_CLIENT_SECRET" \
+            --from-literal=SSO_ORIGIN_SECRET="$SSO_ORIGIN_SECRET" \
+            --from-literal=SSO_TLS_CERT="$SSO_TLS_CERT" \
+            --from-literal=SSO_TLS_KEY="$SSO_TLS_KEY" \
+            --from-literal=SSO_RESEND_API_KEY="$SSO_RESEND_API_KEY" \
+            --from-literal=SSO_MAIL_FROM="$SSO_MAIL_FROM" \
+            --dry-run=client -o yaml \
+            | kubectl apply -f - > /dev/null
+
+      # The release's own binary applies only the pending migrations (none is a no-op). A failure exits non-zero,
+      # so the rollout never starts and the running version keeps its schema.
+      - name: migrate
+        run: |
+          kubectl -n sso delete pod sso-migrate --ignore-not-found
+
+          kubectl -n sso run sso-migrate --rm -i --restart=Never --pod-running-timeout=3m \
+            --image="$IMAGE:$TAG" \
+            --overrides='{"spec":{"containers":[{"name":"sso-migrate","image":"'"$IMAGE:$TAG"'","args":["migrate","up"],"envFrom":[{"secretRef":{"name":"sso-api"}}]}]}}'
+
+      # The old pod keeps serving until the new one is ready (maxUnavailable: 0). A pod that never becomes
+      # ready is rolled back so its ReplicaSet doesn't linger; a release that became healthy is never undone.
+      - name: rollout
+        run: |
+          kubectl apply -f deploy/k8s/service.yaml
+
+          envsubst '${API_HOST}' < deploy/k8s/ingressroute.yaml | kubectl apply -f -
+
+          envsubst '${API_HOST} ${API_TARGET_IP}' < deploy/k8s/ingress-dns.yaml | kubectl apply -f -
+
+          sed -e "s|IMAGE|$IMAGE:$TAG|" -e "s|RELEASE|$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT|" deploy/k8s/deployment.yaml \
+            | kubectl apply -f -
+
+          if ! kubectl -n sso rollout status deployment/sso-api --timeout=180s; then
+            kubectl -n sso describe pods -l app=sso-api | tail -n 30
+            kubectl -n sso rollout undo deployment/sso-api || true
+            echo "::error::$TAG never became healthy; the previous version keeps serving"
+            exit 1
+          fi
+
+  web:
+    needs: api # the app only ships once the origin it calls is healthy
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           ref: refs/tags/${{ env.TAG }}
 
-      # TODO: build and push the backend image, apply pending migrations, then roll out.
-      # A rollout that never becomes healthy must be undone so the previous version keeps serving.
-      - name: deploy
-        run: echo "::notice::api release for $TAG not configured yet"
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.10
+
+      - run: bun install --frozen-lockfile
+
+      - name: build
+        run: bun run --cwd fe build
+
+      # The proxy and the server read the same GitHub secret, so the two can't drift apart.
+      - name: pages
+        working-directory: fe
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ORIGIN_SECRET: ${{ secrets.SSO_ORIGIN_SECRET }}
+        run: |
+          envsubst '${API_HOST}' < wrangler.toml > wrangler.toml.tmp
+          mv wrangler.toml.tmp wrangler.toml
+
+          printf '%s' "$ORIGIN_SECRET" | bunx wrangler@4.20.0 pages secret put ORIGIN_SECRET --project-name sso
+
+          bunx wrangler@4.20.0 pages deploy --branch master \
+            --commit-hash "$(git rev-parse HEAD)" --commit-message "$TAG"

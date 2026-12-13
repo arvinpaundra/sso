@@ -1,0 +1,7 @@
+name = "sso"
+pages_build_output_dir = "dist"
+compatibility_date = "2025-06-01"
+
+[vars]
+# The release fills in API_HOST from the GitHub variable. ORIGIN_SECRET is a Pages secret, set by the release.
+API_ORIGIN = "https://${API_HOST}"
