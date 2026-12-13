@@ -18,8 +18,8 @@ type SignUpInput struct {
 	Password      string
 }
 
-// SignUp creates an unconfirmed Account and sends its Confirmation Link. An email that already has
-// an Account gets a notice instead, and nothing is created.
+// SignUp creates an unconfirmed Account and sends its Confirmation Link. For an email that
+// already has an Account it creates, changes and sends nothing.
 type SignUp struct {
 	uow     identity.UnitOfWork
 	hasher  identity.PasswordHasher
@@ -61,7 +61,10 @@ func (u *SignUp) Execute(ctx context.Context, input SignUpInput) error {
 	}
 
 	if existing != nil {
-		return u.sendAccountExists(ctx, existing, client, hasClient, input.AuthRequestID)
+		return &identity.AccountExistsError{
+			Email: existing.Email,
+			State: existing.SignInState(),
+		}
 	}
 
 	err = u.mailer.SendConfirmation(ctx, identity.ConfirmationEmail{
@@ -78,8 +81,7 @@ func (u *SignUp) Execute(ctx context.Context, input SignUpInput) error {
 }
 
 // register creates the Account and its first link in one transaction. When the email already has
-// an Account it creates nothing and returns that Account; the password is hashed either way, so
-// both answers take as long.
+// an Account it creates nothing and returns that Account.
 func (u *SignUp) register(
 	ctx context.Context,
 	input SignUpInput,
@@ -97,10 +99,6 @@ func (u *SignUp) register(
 
 	switch {
 	case err == nil:
-		if _, err := u.hasher.Hash(input.Password); err != nil {
-			return nil, "", fmt.Errorf("hash password: %w", err)
-		}
-
 		return existing, "", nil
 
 	case !errors.Is(err, identity.ErrAccountNotFound):
@@ -146,30 +144,4 @@ func (u *SignUp) register(
 	}
 
 	return nil, token, nil
-}
-
-// sendAccountExists tells the owner of the email about the Account, with links to sign in or to
-// reset the password. The links carry the Auth Request only while it is live.
-func (u *SignUp) sendAccountExists(
-	ctx context.Context,
-	existing *identity.Account,
-	client ClientRef,
-	hasClient bool,
-	authRequestID string,
-) error {
-	query := clientQuery(client, hasClient, authRequestID)
-
-	err := u.mailer.SendAccountExists(ctx, identity.AccountExistsEmail{
-		To:                existing.Email,
-		Name:              existing.Name,
-		SignsInWithGoogle: existing.SignsInWithGoogle,
-		SignInLink:        u.issuer + "/login" + query,
-		ResetLink:         u.issuer + "/reset-password" + query,
-		Brand:             brandOf(client, hasClient),
-	})
-	if err != nil {
-		return fmt.Errorf("send account exists: %w", err)
-	}
-
-	return nil
 }

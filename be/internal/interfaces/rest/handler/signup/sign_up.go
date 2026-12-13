@@ -1,6 +1,7 @@
 package signup
 
 import (
+	"errors"
 	"net/http"
 
 	appidentity "github.com/arvinpaundra/sso/internal/application/identity"
@@ -21,6 +22,17 @@ func (h *Handler) SignUp(w http.ResponseWriter, r *http.Request) {
 		Email:         request.Email,
 		Password:      request.Password,
 	})
+	var exists *identity.AccountExistsError
+	if errors.As(err, &exists) {
+		web.JSON(w, http.StatusConflict, accountExists{
+			Tag:     "AccountExists",
+			Message: "This email already has an account.",
+			Email:   exists.Email,
+			State:   string(exists.State),
+		})
+
+		return
+	}
 	if err != nil {
 		h.unexpected(w, err)
 

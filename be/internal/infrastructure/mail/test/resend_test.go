@@ -24,7 +24,6 @@ const (
 	fromAddress = "no-reply@example.com"
 	confirmLink = "https://sso.example.com/confirm-email#abc_DEF-123"
 	signInLink  = "https://sso.example.com/login?auth_request_id=0f8e&client_id=voca"
-	resetLink   = "https://sso.example.com/reset-password?auth_request_id=0f8e&client_id=voca"
 	vocaLogo    = "https://voca.example.com/icon.svg"
 )
 
@@ -261,80 +260,6 @@ func TestConfirmationEmailWithoutAClient(t *testing.T) {
 	wantLink(t, got, confirmLink)
 }
 
-func TestAccountExistsEmail(t *testing.T) {
-	tests := []struct {
-		name   string
-		google bool
-	}{
-		{"password account", false},
-		{"google account", true},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			fake, resend := newFakeResend(t, http.StatusOK)
-
-			err := resend.SendAccountExists(context.Background(), identity.AccountExistsEmail{
-				To:                "ada@example.com",
-				Name:              "Ada King",
-				SignsInWithGoogle: tt.google,
-				SignInLink:        signInLink,
-				ResetLink:         resetLink,
-				Brand:             voca,
-			})
-			if err != nil {
-				t.Fatalf("SendAccountExists() error = %v", err)
-			}
-
-			got := fake.only(t)
-
-			wantSender(t, got, "Voca")
-			wantTo(t, got, "ada@example.com")
-
-			if got.Subject != "You already have an account" {
-				t.Errorf("subject = %q, want %q", got.Subject, "You already have an account")
-			}
-
-			wantLogo(t, got, vocaLogo)
-			wantSays(t, got,
-				"Hi Ada King, someone tried to create an account with this email, but you already have one.",
-				"Sign in",
-				"Forgot your password? Reset it.",
-				"If this wasn't you, ignore this email: your account hasn't changed.",
-			)
-			wantLink(t, got, signInLink)
-			wantLink(t, got, resetLink)
-
-			saysGoogle := strings.Contains(visible(got.HTML), "It signs in with Google.")
-			if saysGoogle != tt.google {
-				t.Errorf("HTML says \"It signs in with Google.\" = %v, want %v", saysGoogle, tt.google)
-			}
-			if strings.Contains(got.Text, "It signs in with Google.") != tt.google {
-				t.Errorf("text says \"It signs in with Google.\" = %v, want %v", !tt.google, tt.google)
-			}
-		})
-	}
-}
-
-func TestAccountExistsEmailWithoutAClient(t *testing.T) {
-	fake, resend := newFakeResend(t, http.StatusOK)
-
-	err := resend.SendAccountExists(context.Background(), identity.AccountExistsEmail{
-		To:         "ada@example.com",
-		Name:       "Ada King",
-		SignInLink: "https://sso.example.com/login",
-		ResetLink:  "https://sso.example.com/reset-password",
-	})
-	if err != nil {
-		t.Fatalf("SendAccountExists() error = %v", err)
-	}
-
-	got := fake.only(t)
-
-	wantSender(t, got, "Your account team")
-	wantNoLogo(t, got)
-}
-
 func TestEmailsEscapeTheName(t *testing.T) {
 	fake, resend := newFakeResend(t, http.StatusOK)
 
@@ -371,16 +296,6 @@ func TestSendFailsWhenResendRefuses(t *testing.T) {
 	}
 	if strings.Contains(err.Error(), apiKey) || strings.Contains(err.Error(), "abc_DEF-123") {
 		t.Errorf("error = %q, want neither the API key nor the token in it", err)
-	}
-
-	err = resend.SendAccountExists(context.Background(), identity.AccountExistsEmail{
-		To:         "ada@example.com",
-		Name:       "Ada King",
-		SignInLink: signInLink,
-		ResetLink:  resetLink,
-	})
-	if err == nil {
-		t.Fatal("SendAccountExists() error = nil, want an error when Resend answers 422")
 	}
 }
 
