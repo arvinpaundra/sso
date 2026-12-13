@@ -213,7 +213,14 @@ func New(deps Deps) (http.Handler, error) {
 	})
 
 	clientAccount := account.New(account.Deps{
-		Logger: deps.Logger,
+		AuthenticateClient: appclient.NewAuthenticateClient(clients),
+		CheckProofOfSignIn: appgrant.NewCheckProofOfSignIn(requests, sessions, deps.Clock),
+		UnlinkClient: appclient.NewUnlinkClient(
+			infraclient.NewUnlinkUnitOfWork(deps.DB),
+			deps.Clock,
+		),
+		IDTokenHint: provider.IDTokenHint,
+		Logger:      deps.Logger,
 	})
 
 	accountLookup := accountlookup.New(accountlookup.Deps{
