@@ -20,6 +20,7 @@ The bodies are the contract's (`contract/openapi.json`): a success Schema, or a 
 |---|---|---|---|---|
 | POST | `/api/sign-in` | public; JSON with the issuer's `Origin` (ADR 27) | 200 `{redirect}`, sets `__Host-sid` | 401 InvalidCredentials, 429 TooManyAttempts, 403 EmailNotConfirmed, 410 AuthRequestExpired, 500 Unexpected |
 | GET | `/api/me` | `__Host-sid` | 200 Account | 401 NotSignedIn; never extends the SSO Session |
+| PATCH | `/api/me` | `__Host-sid`; JSON with the issuer's `Origin` (ADR 27) | 200 Account | `{name}` (ADR 48), trimmed; 401 NotSignedIn, 500 Unexpected |
 | POST | `/api/sign-out` | `__Host-sid`; JSON with the issuer's `Origin` (ADR 27) | 200 `{redirect}`, clears `__Host-sid` | `{signOutRequestId?}` (ADR 38); without a live SSO Session also 200 to `/signed-out`; 410 SignOutRequestExpired |
 | GET | `/api/google-outcome` | public | 200 GoogleOutcome | `?auth_request_id`, or without it the `__Host-google-outcome` cookie (ADR 32); 404 NotFound |
 | POST | `/api/sign-up` | public; JSON with the issuer's `Origin` | 200 `{email}` | 409 AccountExists `{email, state}` when the email already has an Account (ADR 46); 500 Unexpected |
