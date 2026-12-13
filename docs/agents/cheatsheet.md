@@ -21,6 +21,7 @@ Idioms workers had to discover, added by the decision thread after each feature 
 ## App tests
 
 - A fake given to `Service.of({...})` must have every method. Adding one to `SsoClient` or `Navigation` breaks the typecheck of locked tests on other open branches, so add it to their fakes too.
+- `bun run --cwd fe test -- <path>` takes a path relative to `fe/`: `src/profile/test/profile.play.test.ts`, without `fe/`.
 - A fake of `SsoClient` hides how HTTP errors are mapped. Test that in `fe/src/api/test`, where the real client gets a faked answer.
 
 ## GORM
@@ -35,6 +36,8 @@ Idioms workers had to discover, added by the decision thread after each feature 
 ## Headless sessions
 
 - `gh api` needs approval, so inline review comments can't be read; `gh pr view --comments` shows only the PR's general comments. The finding quotes the inline ones.
+- `gh pr create --body "…"` with a multi-line body is denied: write the body to a file outside the repo with your Write tool and pass `--body-file`.
+- Heredocs (`cat > f <<EOF`), `for` loops, `$(…)` and commands joined with `;` are denied too: use your file tools, and run one command at a time.
 - `gh pr edit`, `git mv` and `git rm` are not allowed: open the PR with its final body, and move or delete files with your file tools.
 - `git checkout <branch> -- <file>` and `go doc` are not allowed, nor is searching the module cache. A corrected locked test therefore reaches a worker through a new dispatch branch, and the context pack pastes the library signatures the task needs.
 - Desktop Chrome won't open a window narrower than about 500px, so a 390px headless screenshot is a 500px layout, cropped. Check phone widths with a device emulator or the CSS breakpoints, not a narrow window.
