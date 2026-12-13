@@ -48,3 +48,14 @@ The bodies are the contract's (`contract/openapi.json`): a success Schema, or a 
 | GET, POST | `/logout` | public | 302 to the registered `post_logout_redirect_uri`, or `/signed-out?client_id`; clears `__Host-sid` | RP-Initiated Logout (ADR 38): a request that doesn't name the Person goes to `/sign-out?sign_out_request_id&client_id`. Back-channel logout tokens follow (ADRs 39, 40) |
 | GET | `/keys` | public | 200 JWKS | cacheable |
 | GET | `/.well-known/openid-configuration` | public | 200 discovery | cacheable |
+
+The `jti` of the ID token and of the access token is the Auth Request's ID; once it is revoked (ADR 53) `/userinfo` answers 403.
+
+## Account, for Clients (ADRs 51–55)
+
+Called by a Client's server, with its secret and the Person's ID token. Errors are `{error, error_description}`: 400 `invalid_request`, 401 `invalid_client`, 401 `login_required` (have the Person sign in again), 500 `server_error`.
+
+| Method | Path | Auth | Success | Notes |
+|---|---|---|---|---|
+| POST | `/account/unlink` | `client_secret_basic`; form field `id_token` | 204 | unlinks the Client itself; it gets no notice |
+| DELETE | `/account` | `client_secret_basic`; header `ID-Token` | 204 | only for a Client with `can_delete_accounts`, else 403 `unauthorized_client`; every linked Client gets a Deletion Notice |

@@ -173,7 +173,7 @@ func New(t *testing.T) *Server {
 		Mailer:          mailbox,
 		GoogleEndpoints: google.Endpoints(),
 		GoogleHTTP:      google.server.Client(),
-		LogoutHTTP:      backchannel.server.Client(),
+		LogoutHTTP:      backchannel.client(),
 		Background:      background.Go,
 	})
 	if err != nil {
@@ -233,6 +233,14 @@ func (s *Server) Errors() []string {
 	}
 
 	return errors
+}
+
+// NewBrowser returns another browser, with no cookies of its own. Set Browser to it to act as a Person on
+// a second device.
+func (s *Server) NewBrowser(t *testing.T) *http.Client {
+	t.Helper()
+
+	return s.newBrowser(t, true)
 }
 
 func (s *Server) newBrowser(t *testing.T, withSecret bool) *http.Client {

@@ -135,5 +135,6 @@ One-time steps only the owner does, in order. Run `kubectl config use-context ku
     INSERT INTO clients (client_id, name, logo_url, secret_hash, redirect_uris, post_logout_redirect_uris, backchannel_logout_uri, initiate_login_uri)
     VALUES ('<client_id>', '<Name>', 'https://…/icon.svg', '<hex sha256>', '{https://…/callback}', '{https://…/}', NULL, NULL);
     ```
+    A Client that should hear of deleted Accounts also gets `account_deletion_uri`; one that may delete them, `can_delete_accounts = true` (ADRs 54, 55).
     Keep `fe/src/brands.ts` in step (ADR 28).
 11. **Check:** `curl -s https://sso.arvinpaundra.xyz/.well-known/openid-configuration` names the issuer, and `curl -sk https://sso-origin.arvinpaundra.xyz/keys` answers 403 (no origin secret).

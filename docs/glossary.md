@@ -9,7 +9,7 @@ Code, database tables, docs and issues use these words. A new domain term is add
 | **Subject** | The public, stable `acc_…` ID that Clients see | user ID | identity |
 | **SSO Session** | Being signed in at `sso.<domain>` | login, token | session |
 | **Client** | A registered app | app, platform | client |
-| **Connection** | The record that an Account has used a Client | connected app | client |
+| **Connection** | The record that an Account has used a Client; unlinking the Client revokes it and the next sign-in to the Client restores it | connected app | client |
 | **Client Session** | A Client's own session; the SSO does not store it | session | outside the SSO |
 | **Authorization Code** | Single-use code a Client exchanges for tokens | auth token | grant |
 | **Refresh Token Family** | All rotations of one refresh token; revoked together | session | grant |
@@ -21,6 +21,8 @@ Code, database tables, docs and issues use these words. A new domain term is add
 | **Sign-out** | Ends the SSO Session and notifies Clients | logout | session |
 | **Sign-out Request** | A sign-out waiting for the Person's confirmation; it expires after 10 minutes | logout request | session |
 | **Logout Delivery** | One back-channel logout notice owed to a Client after a Sign-out | logout event | session |
+| **Deletion Notice** | One notice owed to a linked Client after an Account was deleted | deletion event | session |
+| **Proof of sign-in** | The ID token a Client shows to act on the Account of the Person signed in to it | hint | grant |
 | **Revoke** | Invalidates an SSO Session, Connection or Refresh Token Family | delete | all |
 
 Names fixed by OpenID Connect (`/logout`, `sub`, `client_id`, "back-channel logout") stay as the specification writes them.
