@@ -17,17 +17,6 @@ type ConfirmationEmail struct {
 	Brand Brand
 }
 
-// AccountExistsEmail tells the owner of an email that someone tried to create an Account with it.
-// Name is the existing Account's name.
-type AccountExistsEmail struct {
-	To                string
-	Name              string
-	SignsInWithGoogle bool
-	SignInLink        string
-	ResetLink         string
-	Brand             Brand
-}
-
 // PasswordResetEmail lets the Person choose a new password by opening Link.
 type PasswordResetEmail struct {
 	To    string
@@ -48,7 +37,6 @@ type GoogleAccountEmail struct {
 // Mailer sends the emails of the identity context.
 type Mailer interface {
 	SendConfirmation(ctx context.Context, email ConfirmationEmail) error
-	SendAccountExists(ctx context.Context, email AccountExistsEmail) error
 	SendPasswordReset(ctx context.Context, email PasswordResetEmail) error
 	SendGoogleAccount(ctx context.Context, email GoogleAccountEmail) error
 }

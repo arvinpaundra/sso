@@ -38,7 +38,6 @@ const (
 
 	fallbackSenderName = "Your account team"
 
-	accountExistsSubject = "You already have an account"
 	passwordResetSubject = "Reset your password"
 	googleAccountSubject = "Your account signs in with Google"
 )
@@ -49,8 +48,6 @@ var templates embed.FS
 var (
 	confirmationHTML  = htmltemplate.Must(htmltemplate.ParseFS(templates, "templates/confirmation.html"))
 	confirmationText  = texttemplate.Must(texttemplate.ParseFS(templates, "templates/confirmation.txt"))
-	accountExistsHTML = htmltemplate.Must(htmltemplate.ParseFS(templates, "templates/account_exists.html"))
-	accountExistsText = texttemplate.Must(texttemplate.ParseFS(templates, "templates/account_exists.txt"))
 	passwordResetHTML = htmltemplate.Must(htmltemplate.ParseFS(templates, "templates/password_reset.html"))
 	passwordResetText = texttemplate.Must(texttemplate.ParseFS(templates, "templates/password_reset.txt"))
 	googleAccountHTML = htmltemplate.Must(htmltemplate.ParseFS(templates, "templates/google_account.html"))
@@ -81,21 +78,6 @@ func (r *Resend) SendConfirmation(ctx context.Context, email identity.Confirmati
 		From:    r.sender(email.Brand),
 		To:      []string{email.To},
 		Subject: subject,
-		HTML:    htmlBody,
-		Text:    textBody,
-	})
-}
-
-func (r *Resend) SendAccountExists(ctx context.Context, email identity.AccountExistsEmail) error {
-	htmlBody, textBody, err := render(accountExistsHTML, accountExistsText, email)
-	if err != nil {
-		return err
-	}
-
-	return r.send(ctx, message{
-		From:    r.sender(email.Brand),
-		To:      []string{email.To},
-		Subject: accountExistsSubject,
 		HTML:    htmlBody,
 		Text:    textBody,
 	})

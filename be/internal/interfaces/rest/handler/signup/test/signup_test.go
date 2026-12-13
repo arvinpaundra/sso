@@ -38,6 +38,7 @@ type apiError struct {
 	Tag     string  `json:"_tag"`
 	Message string  `json:"message"`
 	Email   *string `json:"email"`
+	State   string  `json:"state"`
 }
 
 func signUp(t *testing.T, s *apptest.Server, body map[string]any) apptest.Response {
@@ -125,6 +126,24 @@ func wantLinkExpired(t *testing.T, response apptest.Response) apiError {
 	return got
 }
 
+// wantAccountExists checks the answer to a sign-up with an email that already has an Account.
+func wantAccountExists(t *testing.T, s *apptest.Server, response apptest.Response, state string) {
+	t.Helper()
+
+	if response.StatusCode != http.StatusConflict {
+		t.Fatalf("status = %d, want 409 (body %s); server errors: %v", response.StatusCode, response.Body, s.Errors())
+	}
+
+	var got apiError
+	response.JSON(t, &got)
+
+	if got.Tag != "AccountExists" || got.State != state {
+		t.Fatalf("_tag = %q, state = %q, want AccountExists and %q", got.Tag, got.State, state)
+	}
+
+	wantEmail(t, got, adaEmail)
+}
+
 func wantEmail(t *testing.T, got apiError, want string) {
 	t.Helper()
 
@@ -197,9 +216,6 @@ func TestSignUpCreatesAnUnconfirmedAccountAndSendsALink(t *testing.T) {
 	}
 	if sent[0].To != adaEmail || sent[0].Name != adaName || sent[0].Brand != vocaBrand {
 		t.Errorf("confirmation email = %+v, want to %s, for %s, with Voca's brand", sent[0], adaEmail, adaName)
-	}
-	if n := len(s.Mail.AccountExists()); n != 0 {
-		t.Errorf("account-exists emails = %d, want 0", n)
 	}
 
 	token := s.LastToken(t)
@@ -300,7 +316,7 @@ func TestSignUpRefusesInvalidDetails(t *testing.T) {
 			if n := s.Count(t, `SELECT count(*) FROM accounts`); n != 0 {
 				t.Errorf("Accounts = %d, want 0", n)
 			}
-			if n := len(s.Mail.Confirmations()) + len(s.Mail.AccountExists()); n != 0 {
+			if n := len(s.Mail.Confirmations()); n != 0 {
 				t.Errorf("emails sent = %d, want 0", n)
 			}
 		})
@@ -581,7 +597,7 @@ func TestNewLinkRevealsNothing(t *testing.T) {
 				wantLinkSent(t, sendLink(t, s, map[string]any{"email": adaEmail}), adaEmail)
 			}
 
-			if n := len(s.Mail.Confirmations()) + len(s.Mail.AccountExists()); n != 0 {
+			if n := len(s.Mail.Confirmations()); n != 0 {
 				t.Errorf("emails sent = %d, want 0", n)
 			}
 			if n := s.Count(t, `SELECT count(*) FROM email_confirmations`); n != 0 {
@@ -591,134 +607,146 @@ func TestNewLinkRevealsNothing(t *testing.T) {
 	}
 }
 
+// accountRows returns every column of every Account, to show that none of them changed.
+func accountRows(t *testing.T, s *apptest.Server) string {
+	t.Helper()
+
+	var rows string
+	if err := s.DB.Raw(`SELECT jsonb_agg(to_jsonb(accounts) ORDER BY id)::text FROM accounts`).Row().Scan(&rows); err != nil {
+		t.Fatal(err)
+	}
+
+	return rows
+}
+
 func TestSignUpWithAnEmailThatHasAnAccount(t *testing.T) {
-	tests := []struct {
-		name   string
-		seed   func(*testing.T, *apptest.Server)
-		google bool
+	accounts := []struct {
+		name  string
+		seed  func(*testing.T, *apptest.Server)
+		state string
 	}{
 		{
 			name: "confirmed password account",
 			seed: func(t *testing.T, s *apptest.Server) {
 				s.SeedPasswordAccount(t, "Ada King", adaEmail, "the original password", true)
 			},
-		},
-		{
-			name: "unconfirmed password account",
-			seed: func(t *testing.T, s *apptest.Server) {
-				s.SeedPasswordAccount(t, "Ada King", adaEmail, "the original password", false)
-			},
+			state: "password",
 		},
 		{
 			name: "google account",
 			seed: func(t *testing.T, s *apptest.Server) {
 				s.SeedGoogleAccount(t, "Ada King", adaEmail, "google-ada")
 			},
-			google: true,
+			state: "google",
+		},
+		{
+			name: "unconfirmed password account",
+			seed: func(t *testing.T, s *apptest.Server) {
+				s.SeedPasswordAccount(t, "Ada King", adaEmail, "the original password", false)
+			},
+			state: "unconfirmed",
 		},
 	}
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			s := apptest.New(t)
-			tt.seed(t, s)
-			id := s.StartSignIn(t)
+	origins := []struct {
+		name          string
+		authRequestID func(*testing.T, *apptest.Server) string
+	}{
+		{
+			name:          "from a Client",
+			authRequestID: func(t *testing.T, s *apptest.Server) string { return s.StartSignIn(t) },
+		},
+		{
+			name:          "opened directly",
+			authRequestID: func(*testing.T, *apptest.Server) string { return "" },
+		},
+	}
 
-			body := adaSignUp(id)
-			body["email"] = "ADA@example.com"
+	for _, account := range accounts {
+		for _, origin := range origins {
+			t.Run(account.name+", "+origin.name, func(t *testing.T) {
+				s := apptest.New(t)
+				account.seed(t, s)
+				before := accountRows(t, s)
 
-			wantLinkSent(t, signUp(t, s, body), adaEmail)
+				body := adaSignUp(origin.authRequestID(t, s))
+				body["email"] = "ADA@example.com"
 
-			if n := s.Count(t, `SELECT count(*) FROM accounts`); n != 1 {
-				t.Errorf("Accounts = %d, want 1: nothing is created", n)
-			}
-			if n := s.Count(t, `SELECT count(*) FROM accounts WHERE name = 'Ada King'`); n != 1 {
-				t.Error("the existing Account changed")
-			}
-			if n := s.Count(t, `SELECT count(*) FROM email_confirmations`); n != 0 {
-				t.Errorf("Confirmation Links = %d, want 0", n)
-			}
-			if n := len(s.Mail.Confirmations()); n != 0 {
-				t.Errorf("confirmation emails = %d, want 0", n)
-			}
+				response := signUp(t, s, body)
 
-			sent := s.Mail.AccountExists()
-			if len(sent) != 1 {
-				t.Fatalf("account-exists emails = %d, want 1", len(sent))
-			}
+				wantAccountExists(t, s, response, account.state)
 
-			got := sent[0]
-			if got.To != adaEmail || got.Name != "Ada King" || got.Brand != vocaBrand {
-				t.Errorf("account-exists email = %+v, want to %s, for Ada King, with Voca's brand", got, adaEmail)
-			}
-			if got.SignsInWithGoogle != tt.google {
-				t.Errorf("SignsInWithGoogle = %v, want %v", got.SignsInWithGoogle, tt.google)
-			}
-
-			query := "?auth_request_id=" + id + "&client_id=" + apptest.VocaClientID
-			if want := s.URL + "/login" + query; got.SignInLink != want {
-				t.Errorf("sign-in link = %q, want %q", got.SignInLink, want)
-			}
-			if want := s.URL + "/reset-password" + query; got.ResetLink != want {
-				t.Errorf("reset link = %q, want %q", got.ResetLink, want)
-			}
-		})
+				if response.Cookie("__Host-sid") != nil {
+					t.Error("a refused sign-up set the SSO Session cookie")
+				}
+				if after := accountRows(t, s); after != before {
+					t.Errorf("Accounts = %s, want them unchanged: %s", after, before)
+				}
+				if n := s.Count(t, `SELECT count(*) FROM email_confirmations`); n != 0 {
+					t.Errorf("Confirmation Links = %d, want 0", n)
+				}
+				if n := len(s.Mail.Confirmations()) + len(s.Mail.PasswordResets()) + len(s.Mail.GoogleAccounts()); n != 0 {
+					t.Errorf("emails sent = %d, want 0", n)
+				}
+			})
+		}
 	}
 }
 
-func TestSignUpWithAnEmailThatHasAnAccountOpenedDirectly(t *testing.T) {
+func TestSignUpAgainThenANewLinkSignsInToTheFirstAccount(t *testing.T) {
 	s := apptest.New(t)
-	s.SeedPasswordAccount(t, "Ada King", adaEmail, "the original password", true)
+	_, first := signedUp(t, s)
+	subject := subjectOf(t, s, adaEmail)
 
-	wantLinkSent(t, signUp(t, s, adaSignUp("")), adaEmail)
+	again := adaSignUp(s.StartSignIn(t))
+	again["name"] = "Someone Else"
+	again["password"] = "another password"
 
-	sent := s.Mail.AccountExists()
-	if len(sent) != 1 {
-		t.Fatalf("account-exists emails = %d, want 1", len(sent))
+	wantAccountExists(t, s, signUp(t, s, again), "unconfirmed")
+
+	// The refused sign-up sent nothing and left the first link working, so a new one waits its minute.
+	wantLinkSent(t, sendLink(t, s, map[string]any{"email": adaEmail}), adaEmail)
+
+	if n := len(s.Mail.Confirmations()); n != 1 {
+		t.Fatalf("confirmation emails = %d, want 1: a new link within a minute sends nothing", n)
 	}
-	if sent[0].Brand != (identity.Brand{}) {
-		t.Errorf("brand = %+v, want none", sent[0].Brand)
+
+	s.Clock.Advance(time.Minute)
+
+	wantLinkSent(t, sendLink(t, s, map[string]any{"email": adaEmail}), adaEmail)
+
+	redirect := wantSignedIn(t, confirm(t, s, s.LastToken(t)))
+	claims := s.Exchange(t, s.CodeFrom(t, redirect))
+
+	if claims.Subject != subject || claims.Name != adaName {
+		t.Errorf("claims = %+v, want the first Account: %s, %s", claims, subject, adaName)
 	}
-	if sent[0].SignInLink != s.URL+"/login" || sent[0].ResetLink != s.URL+"/reset-password" {
-		t.Errorf("links = %q and %q, want %s/login and %s/reset-password", sent[0].SignInLink, sent[0].ResetLink, s.URL, s.URL)
+
+	wantLinkExpired(t, confirm(t, s, first))
+
+	signIn := s.PostAPI(t, "/api/sign-in", map[string]any{
+		"email":    adaEmail,
+		"password": adaPassword,
+	})
+	if signIn.StatusCode != http.StatusOK {
+		t.Errorf("sign-in with the first password: status = %d, want 200 (body %s)", signIn.StatusCode, signIn.Body)
 	}
 }
 
 func TestSignUpFailsWhenTheEmailCannotBeSent(t *testing.T) {
-	tests := []struct {
-		name string
-		seed func(*testing.T, *apptest.Server)
-	}{
-		{
-			name: "new account",
-			seed: func(*testing.T, *apptest.Server) {},
-		},
-		{
-			name: "existing account",
-			seed: func(t *testing.T, s *apptest.Server) {
-				s.SeedPasswordAccount(t, "Ada King", adaEmail, "the original password", true)
-			},
-		},
+	s := apptest.New(t)
+	s.Mail.Fail = errors.New("resend is down")
+
+	response := signUp(t, s, adaSignUp(""))
+
+	if response.StatusCode != http.StatusInternalServerError {
+		t.Fatalf("status = %d, want 500 (body %s)", response.StatusCode, response.Body)
 	}
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			s := apptest.New(t)
-			tt.seed(t, s)
-			s.Mail.Fail = errors.New("resend is down")
+	var got apiError
+	response.JSON(t, &got)
 
-			response := signUp(t, s, adaSignUp(""))
-
-			if response.StatusCode != http.StatusInternalServerError {
-				t.Fatalf("status = %d, want 500 (body %s)", response.StatusCode, response.Body)
-			}
-
-			var got apiError
-			response.JSON(t, &got)
-
-			if got.Tag != "Unexpected" || strings.Contains(got.Message, "resend is down") {
-				t.Errorf("body = %s, want Unexpected without the error's text", response.Body)
-			}
-		})
+	if got.Tag != "Unexpected" || strings.Contains(got.Message, "resend is down") {
+		t.Errorf("body = %s, want Unexpected without the error's text", response.Body)
 	}
 }

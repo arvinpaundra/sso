@@ -14,7 +14,6 @@ import (
 type Mailbox struct {
 	mu             sync.Mutex
 	confirmations  []identity.ConfirmationEmail
-	accountExists  []identity.AccountExistsEmail
 	passwordResets []identity.PasswordResetEmail
 	googleAccounts []identity.GoogleAccountEmail
 
@@ -32,19 +31,6 @@ func (m *Mailbox) SendConfirmation(_ context.Context, email identity.Confirmatio
 	}
 
 	m.confirmations = append(m.confirmations, email)
-
-	return nil
-}
-
-func (m *Mailbox) SendAccountExists(_ context.Context, email identity.AccountExistsEmail) error {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-
-	if m.Fail != nil {
-		return m.Fail
-	}
-
-	m.accountExists = append(m.accountExists, email)
 
 	return nil
 }
@@ -109,14 +95,6 @@ func (m *Mailbox) Confirmations() []identity.ConfirmationEmail {
 	defer m.mu.Unlock()
 
 	return append([]identity.ConfirmationEmail(nil), m.confirmations...)
-}
-
-// AccountExists returns the "You already have an account" emails sent so far, oldest first.
-func (m *Mailbox) AccountExists() []identity.AccountExistsEmail {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-
-	return append([]identity.AccountExistsEmail(nil), m.accountExists...)
 }
 
 // LastToken returns the token of the newest Confirmation Link, checking that the link is
