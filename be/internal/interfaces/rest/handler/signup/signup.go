@@ -43,6 +43,14 @@ type linkExpired struct {
 	Email   *string `json:"email"`
 }
 
+// accountExists is the 409 body. State tells the sign-in app how the Account signs in.
+type accountExists struct {
+	Tag     string `json:"_tag"`
+	Message string `json:"message"`
+	Email   string `json:"email"`
+	State   string `json:"state"`
+}
+
 // linkSent is where the Person's link went; it is the same answer whether or not the email has an Account.
 type linkSent struct {
 	Email string `json:"email"`

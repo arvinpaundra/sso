@@ -72,6 +72,43 @@ func (a *Account) ChangePassword(passwordHash string, at time.Time) {
 	a.ConfirmEmail(at)
 }
 
+// SignInState tells the sign-in app how an email's Account signs in.
+type SignInState string
+
+const (
+	// SignInStateGoogle is an Account with no password, which signs in with Google.
+	SignInStateGoogle SignInState = "google"
+	// SignInStateUnconfirmed is a password Account whose email is not confirmed yet.
+	SignInStateUnconfirmed SignInState = "unconfirmed"
+	// SignInStatePassword is a password Account whose email is confirmed.
+	SignInStatePassword SignInState = "password"
+)
+
+// SignInState returns how the Account signs in. A password Account without a confirmed email is
+// unconfirmed, because it has not yet proved it owns the email.
+func (a *Account) SignInState() SignInState {
+	if !a.HasPassword() {
+		return SignInStateGoogle
+	}
+
+	if !a.HasConfirmedEmail() {
+		return SignInStateUnconfirmed
+	}
+
+	return SignInStatePassword
+}
+
+// AccountExistsError is returned when a sign-up's email already has an Account. It carries that
+// Account's email and sign-in state, so the sign-in app can say how the Person signs in.
+type AccountExistsError struct {
+	Email string
+	State SignInState
+}
+
+func (e *AccountExistsError) Error() string {
+	return "email already has an account"
+}
+
 // NormalizeEmail trims and lower-cases an email, so that one address always reaches one row.
 func NormalizeEmail(email string) string {
 	return strings.ToLower(strings.TrimSpace(email))

@@ -61,7 +61,10 @@ func (u *SignUp) Execute(ctx context.Context, input SignUpInput) error {
 	}
 
 	if existing != nil {
-		return errors.New("not implemented: FR3-T4")
+		return &identity.AccountExistsError{
+			Email: existing.Email,
+			State: existing.SignInState(),
+		}
 	}
 
 	err = u.mailer.SendConfirmation(ctx, identity.ConfirmationEmail{
