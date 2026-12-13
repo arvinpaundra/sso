@@ -50,6 +50,12 @@ func (u *DeliverLogouts) Execute(ctx context.Context) error {
 	var errs []error
 
 	for _, delivery := range due {
+		if delivery.Event == session.EventAccountDeleted {
+			errs = append(errs, errors.New("not implemented: FR7-T1"))
+
+			continue
+		}
+
 		attempts := delivery.Attempts + 1
 
 		sendErr := u.notifier.Notify(ctx, delivery)

@@ -5,9 +5,18 @@ import (
 	"time"
 )
 
+// DeliveryEvent is what a notice tells its Client.
+type DeliveryEvent string
+
+const (
+	EventLogout         DeliveryEvent = "logout"
+	EventAccountDeleted DeliveryEvent = "account_deleted"
+)
+
 // LogoutDelivery is one back-channel logout notice owed to a Client after a Sign-out.
 type LogoutDelivery struct {
 	ID                   int64
+	Event                DeliveryEvent
 	ClientID             string // the Client's client_id, the logout token's audience
 	BackchannelLogoutURI string
 	Subject              string

@@ -16,10 +16,11 @@ const leaseDuration = time.Minute
 // FOR UPDATE OF locks only the notice rows, and SKIP LOCKED leaves out the rows another server has claimed.
 const dueQuery = `
 	SELECT d.id,
+	       d.event,
 	       c.client_id,
-	       c.backchannel_logout_uri,
+	       coalesce(c.backchannel_logout_uri, '') AS backchannel_logout_uri,
 	       a.subject,
-	       d.sid::text AS sid,
+	       coalesce(d.sid::text, '') AS sid,
 	       d.attempts
 	FROM logout_deliveries d
 	JOIN clients c ON c.id = d.client_id
@@ -28,7 +29,7 @@ const dueQuery = `
 	  AND d.failed_at IS NULL
 	  AND d.next_attempt_at <= ?
 	  AND c.deleted_at IS NULL
-	  AND c.backchannel_logout_uri IS NOT NULL
+	  AND (c.backchannel_logout_uri IS NOT NULL OR d.event = 'account_deleted')
 	ORDER BY d.next_attempt_at, d.id
 	LIMIT ?
 	FOR UPDATE OF d SKIP LOCKED`
@@ -45,6 +46,7 @@ func NewLogoutDeliveries(db *gorm.DB) *LogoutDeliveries {
 // dueRow is one claimed notice as the due query returns it.
 type dueRow struct {
 	ID                   int64  `gorm:"column:id"`
+	Event                string `gorm:"column:event"`
 	ClientID             string `gorm:"column:client_id"`
 	BackchannelLogoutURI string `gorm:"column:backchannel_logout_uri"`
 	Subject              string `gorm:"column:subject"`
@@ -84,6 +86,7 @@ func (q *LogoutDeliveries) Due(ctx context.Context, now time.Time, limit int) ([
 	for _, row := range rows {
 		deliveries = append(deliveries, session.LogoutDelivery{
 			ID:                   row.ID,
+			Event:                session.DeliveryEvent(row.Event),
 			ClientID:             row.ClientID,
 			BackchannelLogoutURI: row.BackchannelLogoutURI,
 			Subject:              row.Subject,
