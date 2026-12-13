@@ -1,0 +1,27 @@
+# Exists only so external-dns, which watches Ingresses, creates the proxied ${API_HOST} record. Traefik matches TCP
+# routers before HTTP ones on an entry point, so the passthrough route in ingressroute.yaml takes every connection and
+# this never serves a request. ${API_HOST} and ${API_TARGET_IP} are filled in by the release.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: sso-api-dns
+  namespace: sso
+  annotations:
+    external-dns.alpha.kubernetes.io/hostname: ${API_HOST}
+    external-dns.alpha.kubernetes.io/target: ${API_TARGET_IP}
+    external-dns.alpha.kubernetes.io/cloudflare-proxied: "true"
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: ${API_HOST}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: sso-api
+                port:
+                  number: 443

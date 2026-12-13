@@ -1,0 +1,18 @@
+# Reached only by the Pages Function. Traefik passes the TLS connection through untouched, so the server terminates it
+# with its own Origin CA certificate. ${API_HOST} is filled in by the release. external-dns doesn't watch this kind,
+# so the DNS record is created by hand once.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRouteTCP
+metadata:
+  name: sso-api
+  namespace: sso
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: HostSNI(`${API_HOST}`)
+      services:
+        - name: sso-api
+          port: 443
+  tls:
+    passthrough: true

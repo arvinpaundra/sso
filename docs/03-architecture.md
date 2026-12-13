@@ -17,10 +17,11 @@ sso/
 ├── be/                        # the Go service: go.mod, main.go, cmd/, internal/, migrations/
 ├── contract/                  # @sso/contract: /api as HttpApi + Schemas, openapi.json
 ├── fe/                        # @sso/fe: the pages; functions/ is the Pages Function (the origin proxy)
+├── deploy/k8s/                # kube-oci manifests, applied by the release (12-deployment.md)
 ├── scripts/                   # agent loop (TypeScript, run with Bun): verify, dispatch, next, merge-gate, recheck
 ├── .claude/                   # agent roles, skills, guard hook
 ├── .githooks/                 # post-checkout (worktree setup), pre-push (fast gate)
-├── .github/                   # ci (verify + path guard), release, task issue and PR templates
+├── .github/                   # ci (verify + path guard), release (12-deployment.md), task issue and PR templates
 └── docs/                      # specs; docs/agents/ for the loop
 ```
 

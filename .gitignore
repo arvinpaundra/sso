@@ -10,3 +10,4 @@ docs/design/fr-*.html
 node_modules/
 fe/dist/
 go.work.sum
+creds/

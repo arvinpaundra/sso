@@ -1,0 +1,74 @@
+# IMAGE and RELEASE are replaced by the release workflow.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sso-api
+  namespace: sso
+spec:
+  replicas: 1
+  progressDeadlineSeconds: 180
+  # The old pod serves until the new one is ready, so for a moment both run against the new schema:
+  # every migration must still work with the previous release.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: sso-api
+  template:
+    metadata:
+      labels:
+        app: sso-api
+      annotations:
+        # Changes on every run, so a re-run with new secrets restarts the pod even on the same image.
+        sso/release: "RELEASE"
+    spec:
+      # Kubernetes would inject SSO_API_* variables for the Service; the server reads only its own SSO_* settings.
+      enableServiceLinks: false
+      # The preStop sleep plus the server's own 30 s shutdown.
+      terminationGracePeriodSeconds: 45
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+      containers:
+        - name: api
+          image: IMAGE
+          args: ["rest", "-p", "8443"]
+          ports:
+            - containerPort: 8443
+          envFrom:
+            - secretRef:
+                name: sso-api
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            # No CPU limit: a bcrypt hash at cost 12 needs a short burst.
+            limits:
+              memory: 256Mi
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          # The server speaks TLS with the Origin CA certificate; the kubelet doesn't verify it.
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8443
+              scheme: HTTPS
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8443
+              scheme: HTTPS
+            periodSeconds: 20
+            failureThreshold: 3
+          # Leave the endpoints before SIGTERM, so Traefik stops sending connections to a pod that is shutting down.
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 10
