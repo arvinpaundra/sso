@@ -30,6 +30,7 @@ const fakeClient = (service: Partial<SsoClient["Service"]>) =>
       sendResetLink: () => Effect.die("sendResetLink not expected"),
       checkResetLink: () => Effect.die("checkResetLink not expected"),
       resetPassword: () => Effect.die("resetPassword not expected"),
+      changeProfile: () => Effect.die("changeProfile not expected"),
       ...service
     })
   })

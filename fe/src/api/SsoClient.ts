@@ -12,6 +12,7 @@ import {
   type CheckResetLinkRequest,
   type NotFound,
   type NotSignedIn,
+  type ProfileChange,
   type ResetLink,
   type ResetLinkExpired,
   type ResetPasswordRequest,
@@ -55,6 +56,7 @@ export class SsoClient extends Context.Service<SsoClient, {
   sendResetLink(request: SendResetLinkRequest): Effect.Effect<LinkSent, Unexpected>
   checkResetLink(request: CheckResetLinkRequest): Effect.Effect<ResetLink, ResetLinkExpired | Unexpected>
   resetPassword(request: ResetPasswordRequest): Effect.Effect<SignedIn, ResetLinkExpired | Unexpected>
+  changeProfile(request: ProfileChange): Effect.Effect<Account, NotSignedIn | Unexpected>
 }>()("sso/SsoClient") {
   static readonly layerHttp = Layer.effect(
     SsoClient,
@@ -74,7 +76,8 @@ export class SsoClient extends Context.Service<SsoClient, {
         sendLink: (payload) => client.signUp.sendLink({ payload }).pipe(unexpectedUnlessNamed),
         sendResetLink: (payload) => client.resetPassword.sendResetLink({ payload }).pipe(unexpectedUnlessNamed),
         checkResetLink: (payload) => client.resetPassword.checkResetLink({ payload }).pipe(unexpectedUnlessNamed),
-        resetPassword: (payload) => client.resetPassword.resetPassword({ payload }).pipe(unexpectedUnlessNamed)
+        resetPassword: (payload) => client.resetPassword.resetPassword({ payload }).pipe(unexpectedUnlessNamed),
+        changeProfile: (payload) => client.profile.changeProfile({ payload }).pipe(unexpectedUnlessNamed)
       })
     })
   )

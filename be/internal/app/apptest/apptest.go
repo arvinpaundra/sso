@@ -356,12 +356,25 @@ func (s *Server) GetAPI(t *testing.T, path string) Response {
 func (s *Server) PostAPI(t *testing.T, path string, body any) Response {
 	t.Helper()
 
+	return s.sendAPI(t, http.MethodPost, path, body)
+}
+
+// PatchAPI is PostAPI with the PATCH method.
+func (s *Server) PatchAPI(t *testing.T, path string, body any) Response {
+	t.Helper()
+
+	return s.sendAPI(t, http.MethodPatch, path, body)
+}
+
+func (s *Server) sendAPI(t *testing.T, method, path string, body any) Response {
+	t.Helper()
+
 	encoded, err := json.Marshal(body)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	r, err := http.NewRequest(http.MethodPost, s.absolute(path), bytes.NewReader(encoded))
+	r, err := http.NewRequest(method, s.absolute(path), bytes.NewReader(encoded))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -369,7 +382,7 @@ func (s *Server) PostAPI(t *testing.T, path string, body any) Response {
 	r.Header.Set("Origin", s.URL)
 
 	response := s.Do(t, s.Browser, r)
-	CheckContract(t, http.MethodPost, path, response)
+	CheckContract(t, method, path, response)
 
 	return response
 }

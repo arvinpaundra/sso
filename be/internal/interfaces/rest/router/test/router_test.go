@@ -17,6 +17,7 @@ func TestRouteInventory(t *testing.T) {
 		"GET /healthz",
 		"POST /api/sign-in",
 		"GET /api/me",
+		"PATCH /api/me",
 		"GET /api/google-outcome",
 		"POST /api/sign-up",
 		"POST /api/confirm-email",
@@ -75,6 +76,7 @@ func TestHealthz(t *testing.T) {
 		router.Handlers{
 			SignIn:         http.NotFound,
 			Me:             http.NotFound,
+			ChangeProfile:  http.NotFound,
 			GoogleOutcome:  http.NotFound,
 			SignUp:         http.NotFound,
 			ConfirmEmail:   http.NotFound,

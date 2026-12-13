@@ -19,6 +19,7 @@ type Settings struct {
 type Handlers struct {
 	SignIn         http.HandlerFunc
 	Me             http.HandlerFunc
+	ChangeProfile  http.HandlerFunc
 	GoogleOutcome  http.HandlerFunc
 	SignUp         http.HandlerFunc
 	ConfirmEmail   http.HandlerFunc
@@ -47,6 +48,7 @@ func routes(settings Settings, h Handlers) []route {
 
 		{"POST /api/sign-in", middleware.SameOrigin(settings.Issuer)(h.SignIn)},
 		{"GET /api/me", h.Me},
+		{"PATCH /api/me", middleware.SameOrigin(settings.Issuer)(h.ChangeProfile)},
 		{"GET /api/google-outcome", h.GoogleOutcome},
 		{"POST /api/sign-up", middleware.SameOrigin(settings.Issuer)(h.SignUp)},
 		{"POST /api/confirm-email", middleware.SameOrigin(settings.Issuer)(h.ConfirmEmail)},
