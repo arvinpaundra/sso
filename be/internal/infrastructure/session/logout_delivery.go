@@ -12,14 +12,22 @@ import (
 // mid-send does not hold the notice forever.
 const leaseDuration = time.Minute
 
-// dueQuery selects the live notices whose attempt is due, with the Client's address and the Account's subject.
-// FOR UPDATE OF locks only the notice rows, and SKIP LOCKED leaves out the rows another server has claimed.
+// dueQuery selects the live notices whose attempt is due, with the Client's address for the notice's event and
+// the Account's subject. A notice is claimed only when its Client has that address. FOR UPDATE OF locks only the
+// notice rows, and SKIP LOCKED leaves out the rows another server has claimed.
 const dueQuery = `
 	SELECT d.id,
+	       d.event,
+	       d.created_at,
 	       c.client_id,
-	       c.backchannel_logout_uri,
+	       coalesce(
+	           CASE WHEN d.event = 'logout' THEN c.backchannel_logout_uri
+	                ELSE c.account_deletion_uri
+	           END,
+	           ''
+	       ) AS address,
 	       a.subject,
-	       d.sid::text AS sid,
+	       coalesce(d.sid::text, '') AS sid,
 	       d.attempts
 	FROM logout_deliveries d
 	JOIN clients c ON c.id = d.client_id
@@ -28,7 +36,10 @@ const dueQuery = `
 	  AND d.failed_at IS NULL
 	  AND d.next_attempt_at <= ?
 	  AND c.deleted_at IS NULL
-	  AND c.backchannel_logout_uri IS NOT NULL
+	  AND (
+	      (d.event = 'logout' AND c.backchannel_logout_uri IS NOT NULL)
+	      OR (d.event = 'account_deleted' AND c.account_deletion_uri IS NOT NULL)
+	  )
 	ORDER BY d.next_attempt_at, d.id
 	LIMIT ?
 	FOR UPDATE OF d SKIP LOCKED`
@@ -44,12 +55,14 @@ func NewLogoutDeliveries(db *gorm.DB) *LogoutDeliveries {
 
 // dueRow is one claimed notice as the due query returns it.
 type dueRow struct {
-	ID                   int64  `gorm:"column:id"`
-	ClientID             string `gorm:"column:client_id"`
-	BackchannelLogoutURI string `gorm:"column:backchannel_logout_uri"`
-	Subject              string `gorm:"column:subject"`
-	SID                  string `gorm:"column:sid"`
-	Attempts             int    `gorm:"column:attempts"`
+	ID        int64     `gorm:"column:id"`
+	Event     string    `gorm:"column:event"`
+	CreatedAt time.Time `gorm:"column:created_at"`
+	ClientID  string    `gorm:"column:client_id"`
+	Address   string    `gorm:"column:address"`
+	Subject   string    `gorm:"column:subject"`
+	SID       string    `gorm:"column:sid"`
+	Attempts  int       `gorm:"column:attempts"`
 }
 
 // Due claims up to limit notices due at now and leases them, all in one transaction.
@@ -83,12 +96,14 @@ func (q *LogoutDeliveries) Due(ctx context.Context, now time.Time, limit int) ([
 	deliveries := make([]session.LogoutDelivery, 0, len(rows))
 	for _, row := range rows {
 		deliveries = append(deliveries, session.LogoutDelivery{
-			ID:                   row.ID,
-			ClientID:             row.ClientID,
-			BackchannelLogoutURI: row.BackchannelLogoutURI,
-			Subject:              row.Subject,
-			SID:                  row.SID,
-			Attempts:             row.Attempts,
+			ID:        row.ID,
+			Event:     session.DeliveryEvent(row.Event),
+			ClientID:  row.ClientID,
+			Address:   row.Address,
+			Subject:   row.Subject,
+			SID:       row.SID,
+			Attempts:  row.Attempts,
+			CreatedAt: row.CreatedAt,
 		})
 	}
 
