@@ -6,7 +6,6 @@ import (
 	"context"
 	"embed"
 	"encoding/json"
-	"errors"
 	"fmt"
 	htmltemplate "html/template"
 	"io"
@@ -40,6 +39,8 @@ const (
 	fallbackSenderName = "Your account team"
 
 	accountExistsSubject = "You already have an account"
+	passwordResetSubject = "Reset your password"
+	googleAccountSubject = "Your account signs in with Google"
 )
 
 //go:embed templates
@@ -50,6 +51,10 @@ var (
 	confirmationText  = texttemplate.Must(texttemplate.ParseFS(templates, "templates/confirmation.txt"))
 	accountExistsHTML = htmltemplate.Must(htmltemplate.ParseFS(templates, "templates/account_exists.html"))
 	accountExistsText = texttemplate.Must(texttemplate.ParseFS(templates, "templates/account_exists.txt"))
+	passwordResetHTML = htmltemplate.Must(htmltemplate.ParseFS(templates, "templates/password_reset.html"))
+	passwordResetText = texttemplate.Must(texttemplate.ParseFS(templates, "templates/password_reset.txt"))
+	googleAccountHTML = htmltemplate.Must(htmltemplate.ParseFS(templates, "templates/google_account.html"))
+	googleAccountText = texttemplate.Must(texttemplate.ParseFS(templates, "templates/google_account.txt"))
 )
 
 // message is the body Resend's POST /emails takes.
@@ -96,12 +101,39 @@ func (r *Resend) SendAccountExists(ctx context.Context, email identity.AccountEx
 	})
 }
 
-func (r *Resend) SendPasswordReset(_ context.Context, _ identity.PasswordResetEmail) error {
-	return errors.New("not implemented: FR4-T2")
+func (r *Resend) SendPasswordReset(ctx context.Context, email identity.PasswordResetEmail) error {
+	subject := passwordResetSubject
+	if email.Brand.Name != "" {
+		subject += " for " + email.Brand.Name
+	}
+
+	htmlBody, textBody, err := render(passwordResetHTML, passwordResetText, email)
+	if err != nil {
+		return err
+	}
+
+	return r.send(ctx, message{
+		From:    r.sender(email.Brand),
+		To:      []string{email.To},
+		Subject: subject,
+		HTML:    htmlBody,
+		Text:    textBody,
+	})
 }
 
-func (r *Resend) SendGoogleAccount(_ context.Context, _ identity.GoogleAccountEmail) error {
-	return errors.New("not implemented: FR4-T2")
+func (r *Resend) SendGoogleAccount(ctx context.Context, email identity.GoogleAccountEmail) error {
+	htmlBody, textBody, err := render(googleAccountHTML, googleAccountText, email)
+	if err != nil {
+		return err
+	}
+
+	return r.send(ctx, message{
+		From:    r.sender(email.Brand),
+		To:      []string{email.To},
+		Subject: googleAccountSubject,
+		HTML:    htmlBody,
+		Text:    textBody,
+	})
 }
 
 // render fills the HTML and the text part of one email from the same data.

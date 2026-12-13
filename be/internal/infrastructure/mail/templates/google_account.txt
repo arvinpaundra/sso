@@ -1,0 +1,5 @@
+Hi {{.Name}}, someone asked to reset the password for your account, but it signs in with Google and has no password.
+
+Sign in: {{.SignInLink}}
+
+If this wasn't you, ignore this email: nothing has changed.
