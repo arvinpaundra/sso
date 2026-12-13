@@ -22,7 +22,7 @@ The bodies are the contract's (`contract/openapi.json`): a success Schema, or a 
 | GET | `/api/me` | `__Host-sid` | 200 Account | 401 NotSignedIn; never extends the SSO Session |
 | POST | `/api/sign-out` | `__Host-sid`; JSON with the issuer's `Origin` (ADR 27) | 200 `{redirect}`, clears `__Host-sid` | `{signOutRequestId?}` (ADR 38); without a live SSO Session also 200 to `/signed-out`; 410 SignOutRequestExpired |
 | GET | `/api/google-outcome` | public | 200 GoogleOutcome | `?auth_request_id`, or without it the `__Host-google-outcome` cookie (ADR 32); 404 NotFound |
-| POST | `/api/sign-up` | public; JSON with the issuer's `Origin` | 200 `{email}` | the same answer for an email that already has an Account (ADR 37); 500 Unexpected |
+| POST | `/api/sign-up` | public; JSON with the issuer's `Origin` | 200 `{email}` | 409 AccountExists `{email, state}` when the email already has an Account (ADR 46); 500 Unexpected |
 | POST | `/api/confirm-email` | public; JSON with the issuer's `Origin` | 200 `{redirect}`, sets `__Host-sid` | the Confirmation Link's token (ADRs 35, 36); 410 LinkExpired `{email}` or `{email: null}`, 500 Unexpected |
 | POST | `/api/confirmation-links` | public; JSON with the issuer's `Origin` | 200 `{email}` | always; sends a new link at most once a minute per email (ADR 37); 500 Unexpected |
 | POST | `/api/reset-links` | public; JSON with the issuer's `Origin` | 200 `{email}` | always, before the email is looked up (ADR 41); the email goes out in the background, at most once a minute per Account (ADR 45); 500 Unexpected |

@@ -82,7 +82,12 @@ export class SignUp extends Command.Service<SignUp>()("signup/SignUp", {
         return sso.signUp(request).pipe(
           Effect.match({
             onSuccess: (sent) => SignUpMessage.SucceededSignUp({ email: sent.email }),
-            onFailure: (failure) => SignUpMessage.FailedRequest({ failure })
+            onFailure: (failure) =>
+              SignUpMessage.FailedRequest({
+                failure: failure._tag === "AccountExists"
+                  ? new Unexpected({ message: "not implemented: FR3-T5", reference: "" })
+                  : failure
+              })
           })
         )
       }
