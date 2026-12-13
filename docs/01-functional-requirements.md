@@ -253,3 +253,28 @@ A Person who no longer wants their Account needs to delete it from the app they 
 - A deletion that fails part-way changes nothing: the Person stays signed in and no Client is told.
 - A Client that isn't allowed is refused; the Account and all its sign-ins still work.
 - A request with no valid proof of sign-in, or made after the Person signed out, is refused. Other Accounts are unchanged.
+
+## FR-8 Look up the people who use an app (M)
+
+An app that shows people to each other, such as the authors of shared decks, needs their current name and photo when those people aren't there to sign in. With this it can show them without keeping its own copies.
+
+- A Client can ask for the details of several Accounts at once, by Subject, from its own server and with its own credentials. No Person needs to be signed in.
+- It gets the Subject, the name and, when there is one, the profile picture of each Account, as they are at that moment. It never gets an email address, not even when asked for one.
+- It gets only Accounts that have signed in to that Client and are still linked to it. Signing out doesn't change this. Unlinking the Client (FR-6) or deleting the Account (FR-7) ends it at once.
+- Any other Subject is left out of the answer, and the rest are still returned. The answer never says why, so a Client can't learn whether an Account it doesn't know exists.
+- One request takes 1 to 200 Subjects. A Subject sent twice is returned once.
+- Every Client can do this for its own people; the Operator doesn't have to allow it.
+- **Won't:** returning an email address; searching by name or email; listing everyone who uses a Client; any other details; changing anything; telling Clients when a detail changes; asking from a browser; choosing which details to receive.
+
+**Acceptance**
+- A Client asking for three Accounts that signed in to it gets the Subject, name and picture of all three, also after they signed out everywhere.
+- No answer contains an email address, whatever the request asks for.
+- An Account without a picture is returned, marked as having none.
+- After a name is changed (FR-5), or a Google sign-in updates the picture, the next request returns the new value.
+- An Account that only signed in to another Client, a deleted Account, an unlinked Account and a Subject that never existed are all left out in the same way. Valid ones in the same request are still returned.
+- An unlinked Account is returned again after the Person signs in to that Client again.
+- When no Subject matches, the answer is empty and not an error.
+- 200 Subjects are accepted. 201, or none, is refused and returns no details.
+- The same Subject sent twice is returned once.
+- A missing or wrong credential, or an unregistered Client, is refused and returns no details. A signed-in Person's proof of sign-in isn't accepted instead.
+- Asking changes nothing: it doesn't count as a Client sign-in and doesn't extend anyone's sign-in at `sso.<domain>`.
