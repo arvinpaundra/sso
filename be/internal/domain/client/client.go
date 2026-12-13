@@ -19,7 +19,8 @@ var (
 
 // Client is a registered app. SecretHash is the hex SHA-256 of its secret. BackchannelLogoutURI is ""
 // when the Client takes no back-channel logout notices. InitiateLoginURI is where the Client starts
-// its own sign-in; it is empty when the Client has none.
+// its own sign-in; it is empty when the Client has none. CanDeleteAccounts is set by the Operator for
+// a Client allowed to delete the Accounts it is linked to.
 type Client struct {
 	ID                     int64
 	ClientID               string
@@ -30,6 +31,7 @@ type Client struct {
 	PostLogoutRedirectURIs []string
 	BackchannelLogoutURI   string
 	InitiateLoginURI       string
+	CanDeleteAccounts      bool
 }
 
 // HasRedirectURI reports whether uri is one of the registered redirect URIs.

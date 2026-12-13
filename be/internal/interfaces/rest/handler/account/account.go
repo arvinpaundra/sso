@@ -13,6 +13,7 @@ import (
 
 	appclient "github.com/arvinpaundra/sso/internal/application/client"
 	appgrant "github.com/arvinpaundra/sso/internal/application/grant"
+	appidentity "github.com/arvinpaundra/sso/internal/application/identity"
 	"github.com/arvinpaundra/sso/internal/domain/client"
 	"github.com/arvinpaundra/sso/internal/infrastructure/oidc"
 	"github.com/arvinpaundra/sso/internal/interfaces/rest/web"
@@ -27,6 +28,7 @@ type Deps struct {
 	AuthenticateClient *appclient.AuthenticateClient
 	CheckProofOfSignIn *appgrant.CheckProofOfSignIn
 	UnlinkClient       *appclient.UnlinkClient
+	DeleteAccount      *appidentity.DeleteAccount
 	IDTokenHint        func(ctx context.Context, hint string) (oidc.IDTokenHint, error)
 	Logger             *zap.Logger
 }
@@ -93,11 +95,51 @@ func plausibleClientID(id string) bool {
 	return utf8.ValidString(id) && !strings.ContainsRune(id, 0)
 }
 
-// invalidRequest answers a request without the ID token it must carry.
+// proveSignIn checks that the ID token proves a live sign-in of the Client, and returns the ID of the Account
+// it was for. A refused proof is answered here, and reports false. The caller reads the token: it is never
+// taken from a query string, since that could end up in a log.
+func (h *Handler) proveSignIn(w http.ResponseWriter, r *http.Request, clientID int64, idToken string) (int64, bool) {
+	ctx := r.Context()
+
+	hint, err := h.deps.IDTokenHint(ctx, idToken)
+	if err != nil {
+		loginRequired(w)
+
+		return 0, false
+	}
+
+	accountID, err := h.deps.CheckProofOfSignIn.Execute(ctx, appgrant.ProofInput{
+		AuthRequestID: hint.AuthRequestID,
+		ClientID:      clientID,
+	})
+	if errors.Is(err, appgrant.ErrProofRefused) {
+		loginRequired(w)
+
+		return 0, false
+	}
+	if err != nil {
+		h.unexpected(w, err)
+
+		return 0, false
+	}
+
+	return accountID, true
+}
+
+// invalidRequest answers a request without the ID token it must carry. The text names both places the token
+// can be: the form of unlink, and the header of delete.
 func invalidRequest(w http.ResponseWriter) {
 	web.JSON(w, http.StatusBadRequest, oauthError{
 		Error:       "invalid_request",
-		Description: "id_token is required in the form body",
+		Description: "the ID token is required: id_token in the form body, or ID-Token in the header of DELETE /account",
+	})
+}
+
+// unauthorizedClient answers a Client that the Operator has not allowed to delete Accounts.
+func unauthorizedClient(w http.ResponseWriter) {
+	web.JSON(w, http.StatusForbidden, oauthError{
+		Error:       "unauthorized_client",
+		Description: "this client is not allowed to delete accounts",
 	})
 }
 
@@ -132,12 +174,5 @@ func (h *Handler) unexpected(w http.ResponseWriter, err error) {
 	web.JSON(w, http.StatusInternalServerError, oauthError{
 		Error:       "server_error",
 		Description: "Something went wrong. If it happens again, quote the reference " + reference + ".",
-	})
-}
-
-func notImplemented(w http.ResponseWriter, task string) {
-	web.JSON(w, http.StatusInternalServerError, oauthError{
-		Error:       "server_error",
-		Description: "not implemented: " + task,
 	})
 }

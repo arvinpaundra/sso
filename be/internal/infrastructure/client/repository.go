@@ -35,6 +35,7 @@ type clientRow struct {
 	PostLogoutRedirectURIs textArray `gorm:"type:text[]"`
 	BackchannelLogoutURI   sql.NullString
 	InitiateLoginURI       sql.NullString
+	CanDeleteAccounts      bool
 }
 
 func (clientRow) TableName() string {
@@ -89,6 +90,7 @@ func (r *Repository) findLive(ctx context.Context, condition string, arg any) (*
 		PostLogoutRedirectURIs: row.PostLogoutRedirectURIs,
 		BackchannelLogoutURI:   row.BackchannelLogoutURI.String,
 		InitiateLoginURI:       row.InitiateLoginURI.String,
+		CanDeleteAccounts:      row.CanDeleteAccounts,
 	}, nil
 }
 
