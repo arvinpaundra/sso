@@ -1,6 +1,6 @@
-# Exists only so external-dns, which watches Ingresses, creates the proxied ${API_HOST} record. Traefik matches TCP
-# routers before HTTP ones on an entry point, so the passthrough route in ingressroute.yaml takes every connection and
-# this never serves a request. ${API_HOST} and ${API_TARGET_IP} are filled in by the release.
+# Exists only so external-dns, which watches Ingresses of every class, creates the proxied ${API_HOST} record. Its
+# class is one Traefik doesn't serve: a Traefik HTTP route for the host would take connections from the passthrough
+# route in ingressroute.yaml. ${API_HOST} and ${API_TARGET_IP} are filled in by the release.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -10,10 +10,8 @@ metadata:
     external-dns.alpha.kubernetes.io/hostname: ${API_HOST}
     external-dns.alpha.kubernetes.io/target: ${API_TARGET_IP}
     external-dns.alpha.kubernetes.io/cloudflare-proxied: "true"
-    traefik.ingress.kubernetes.io/router.entrypoints: websecure
-    traefik.ingress.kubernetes.io/router.tls: "true"
 spec:
-  ingressClassName: traefik
+  ingressClassName: external-dns
   rules:
     - host: ${API_HOST}
       http:
