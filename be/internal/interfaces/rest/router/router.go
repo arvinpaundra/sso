@@ -31,6 +31,8 @@ type Handlers struct {
 	SendResetLink  http.HandlerFunc
 	CheckResetLink http.HandlerFunc
 	ResetPassword  http.HandlerFunc
+	UnlinkAccount  http.HandlerFunc
+	DeleteAccount  http.HandlerFunc
 	Authorize      http.Handler
 	Provider       http.Handler // the OpenID provider's own endpoints
 }
@@ -63,6 +65,9 @@ func routes(settings Settings, h Handlers) []route {
 
 		{"GET /logout", h.Logout},
 		{"POST /logout", h.Logout},
+
+		{"POST /account/unlink", h.UnlinkAccount},
+		{"DELETE /account", h.DeleteAccount},
 
 		{"GET /authorize", h.Authorize},
 		{"GET /authorize/callback", h.Provider},

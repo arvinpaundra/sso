@@ -23,6 +23,7 @@ import (
 	infraidentity "github.com/arvinpaundra/sso/internal/infrastructure/identity"
 	"github.com/arvinpaundra/sso/internal/infrastructure/oidc"
 	infrasession "github.com/arvinpaundra/sso/internal/infrastructure/session"
+	"github.com/arvinpaundra/sso/internal/interfaces/rest/handler/account"
 	"github.com/arvinpaundra/sso/internal/interfaces/rest/handler/authorize"
 	"github.com/arvinpaundra/sso/internal/interfaces/rest/handler/google"
 	"github.com/arvinpaundra/sso/internal/interfaces/rest/handler/reset"
@@ -209,6 +210,10 @@ func New(deps Deps) (http.Handler, error) {
 		Logger:              deps.Logger,
 	})
 
+	clientAccount := account.New(account.Deps{
+		Logger: deps.Logger,
+	})
+
 	deliverLogouts := appsession.NewDeliverLogouts(
 		infrasession.NewLogoutDeliveries(deps.DB),
 		oidc.NewLogoutNotifier(cfg.Issuer, cfg.SigningKey, newLogoutHTTP(deps), deps.Clock),
@@ -238,6 +243,8 @@ func New(deps Deps) (http.Handler, error) {
 			SendResetLink:  resetPassword.SendLink,
 			CheckResetLink: resetPassword.CheckLink,
 			ResetPassword:  resetPassword.ResetPassword,
+			UnlinkAccount:  clientAccount.Unlink,
+			DeleteAccount:  clientAccount.Delete,
 			Authorize:      authorizeGate,
 			Provider:       provider,
 		},
