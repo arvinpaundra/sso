@@ -6,7 +6,7 @@ Priority uses MoSCoW: **M**ust, **S**hould, **C**ould, **W**on't. Requirement ID
 
 - **Person**: anyone who uses one of our apps. They have at most one Account, and sign in to it with Google or with an email and password.
 - **Client**: one of our own (first-party) apps, on a subdomain of the same domain. It sends people to `sso.<domain>` to sign in and to sign out, and is registered with a name and a logo.
-- **Operator**: the team running the platform. They register Clients; there is no screen for this yet.
+- **Operator**: the team running the platform. They register Clients, and allow the ones that may delete an Account (FR-7); there is no screen for this yet.
 
 ---
 
@@ -15,7 +15,7 @@ Priority uses MoSCoW: **M**ust, **S**hould, **C**ould, **W**on't. Requirement ID
 A Person who uses several of our apps needs one Account and one sign-in: they sign in once at `sso.<domain>`, with Google or with their email and password, and every other app then signs them in without asking again. Clients get a stable identity for that Person without handling sign-in themselves.
 
 - When a Client sends a Person who isn't signed in, they see a sign-in page that names that Client, with an email and password form, then **Continue with Google** below it, a **Forgot password?** link (FR-4) and a **Create an account** link (FR-3).
-- The first time a Google login completes, it creates the Person's Account. The same Google login always reaches the same Account afterwards, even if its email address has changed at Google.
+- The first time a Google login completes, it creates the Person's Account. The same Google login always reaches the same Account afterwards, even if its email address has changed at Google. Each Google sign-in updates the Account's email and picture, and its name unless the Person changed it (FR-5).
 - A Google login seen for the first time whose email already belongs to an Account that signs in with a password is refused: the Person is told to sign in with their password. Accounts are never joined by email.
 - A Person can sign in with their email and password once that email is confirmed (FR-3).
 - A wrong email or password gets one message, whether or not the email has an Account.
@@ -28,7 +28,7 @@ A Person who uses several of our apps needs one Account and one sign-in: they si
 - Opening `sso.<domain>` directly shows the sign-in page without a Client name, or, when signed in, which account is signed in with a **Sign out** button.
 - Every page shows the brand of the Client that sent the Person: its registered name and logo. A page no Client sent shows no brand: no logo, and "every app" instead of an app's name.
 - A request from an unregistered Client, or one asking to return the Person to an address the Client didn't register, shows an error page and never sends the Person anywhere.
-- **Won't:** providers other than Google; a consent screen; a list of connected apps, or revoking one app; changing name, email or password while signed in; deleting an Account; a screen to register Clients; switching between several Accounts in one browser; two-factor sign-in.
+- **Won't:** providers other than Google; a consent screen; a list of connected apps, or a screen to revoke one (an app can unlink itself, FR-6); changing email or password while signed in; a screen to register Clients; switching between several Accounts in one browser; two-factor sign-in.
 
 **Screens** (layout and blocks: `docs/design/base.html`; copy word for word, `<…>` filled in)
 - Every split-layout page (sign in, FR-3 create an account, FR-4 reset your password) has the dark art panel: the Client's logo and name at the top (none with no Client), "Single sign-on", "One account for every app.", "Sign in once, and every app knows it's you.", and at the bottom "Apps never see your password." On a phone the panel is hidden and the Client's logo sits above the form. Single-column pages show the Client's logo above the heading, or none with no Client.
@@ -174,3 +174,68 @@ A Person who forgot their password needs to choose a new one using only their em
 - Opening the link a second time, after 1 hour, or after a newer link was sent shows "This link has expired".
 - A reset lifts a too-many-attempts lock on that email at once.
 - A reset request for an Account that signs in only with Google adds no password: signing in with any password for that email still shows "That email and password don't match."
+
+## FR-5 Change your name (S)
+
+A Person whose name is wrong or has changed needs to correct it from the app they are using, and have every app show the new one.
+
+- A Client can change the name of the Person signed in to it, and nobody else's.
+- It is allowed only while the Person's sign-in at `sso.<domain>` is active. Otherwise the Client is told to have them sign in again.
+- A name follows the sign-up rules: not blank, at most 100 characters, with spaces around it removed.
+- The Client that changed it gets the new name back at once. Other Clients get it the next time they ask for the Person's details or sign them in.
+- A name the Person changed stays: later Google sign-ins update the email and picture, but not the name. A name never changed still follows Google.
+- **Won't:** changing the email, password or picture; new details such as a phone number; going back to Google's name automatically; a screen at `sso.<domain>`; telling other Clients immediately.
+
+**Acceptance**
+- Changing the name returns the new name. "You're signed in", the Person's details and the next sign-in to any Client all show it, with the same Subject.
+- "  Rina Hartono  " is saved as "Rina Hartono".
+- An empty name, only spaces, or 101 characters is refused and changes nothing; 100 characters is accepted.
+- After a changed name, signing in with Google keeps it and still updates the email and picture. Without a change, the name follows Google.
+- A request with no valid proof of sign-in, or made after the Person signed out, is refused and changes nothing.
+- Only the signed-in Person's Account changes.
+
+## FR-6 Unlink an app from your account (S)
+
+A Person who is done with one app needs to remove it from their Account without losing the Account or their other apps.
+
+- A Client can unlink itself from the Account of the Person signed in to it. It can't unlink another Client.
+- It is allowed only while the Person's sign-in at `sso.<domain>` is active, as in FR-5.
+- Unlinking is immediate: the Client can no longer read the Person's details with anything it was given before.
+- The Account, the sign-in at `sso.<domain>` and all other Clients stay as they are.
+- The Client erases its own data and ends its own sessions. It is sent no notice, because it made the request.
+- Signing in to that Client again links it again, with the same Subject. The Client decides what the Person finds there.
+- **Won't:** a list of linked apps; unlinking one Client from another or from `sso.<domain>`; blocking a Client from being linked again.
+
+**Acceptance**
+- After unlinking, the Client's earlier proof of sign-in is refused.
+- The Person is still signed in at `sso.<domain>`, and other Clients still sign them in with no page shown.
+- The Account's name, email, picture, password and Google login are unchanged.
+- Signing in to the unlinked Client again works and returns the same Subject.
+- A Client that has been unlinked and not linked again gets no later sign-out or deletion notice for that Person.
+- A request with no valid proof of sign-in, or made after the Person signed out, is refused and changes nothing.
+
+## FR-7 Delete your account everywhere (S)
+
+A Person who no longer wants their Account needs to delete it from the app they are using, and have their personal data gone from the sign-in service and the deletion known to every app.
+
+- A Client the Operator allowed can delete the Account of the Person signed in to it. Clients are not allowed unless the Operator says so.
+- It is allowed only while the Person's sign-in at `sso.<domain>` is active, as in FR-5.
+- The Client confirms with the Person first: it says what is lost and that this affects every app, and asks them to type their email. The deletion request itself asks for nothing more.
+- Deletion is immediate and can't be undone. It happens completely or not at all, and never waits for a Client to answer.
+- The name, email, picture, password and Google login are erased. What remains identifies nobody, and the Subject is never reused.
+- The Person is signed out in every browser and device, every Client is unlinked, and emailed links stop working.
+- Every Client still linked (FR-6), including the one that asked, is told straight away that the Account with that Subject was deleted. One that can't be reached is tried again for up to 24 hours.
+- Signing in with the same Google login, or signing up with the same email, starts a new Account with a new Subject.
+- **Won't:** a grace period or undo; a confirmation email; deleting a Client's own data (each Client does that when told); a screen at `sso.<domain>`; exporting data first.
+
+**Acceptance**
+- After a deletion, the next Client sign-in in every browser shows the sign-in page, and proof of sign-in issued earlier is refused.
+- The stored Account holds no name, email, picture, password or Google login.
+- The old email and password show "That email and password don't match.", and a reset request for that email sends nothing.
+- Confirmation and reset links sent earlier show "This link has expired".
+- The same Google login, or a new sign-up with the same email, gets a new Subject.
+- Within 10 seconds, every Client still linked that registered for deletion notices is told, with the Person's Subject. Clients they never used, or that were unlinked, are not.
+- With one Client unreachable, the Account is still deleted at once and the other Clients are told within 10 seconds; the unreachable one gets the notice if it is back within 24 hours.
+- A deletion that fails part-way changes nothing: the Person stays signed in and no Client is told.
+- A Client that isn't allowed is refused; the Account and all its sign-ins still work.
+- A request with no valid proof of sign-in, or made after the Person signed out, is refused. Other Accounts are unchanged.
