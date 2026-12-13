@@ -125,6 +125,7 @@ func New(deps Deps) (http.Handler, error) {
 			deps.Clock,
 		),
 		GetAccount:          getAccount,
+		ChangeName:          appidentity.NewChangeName(unitOfWork),
 		StartSession:        startSession,
 		ResolveSession:      resolveSession,
 		CompleteAuthRequest: completeAuthRequest,

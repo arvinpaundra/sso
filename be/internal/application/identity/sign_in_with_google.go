@@ -47,11 +47,15 @@ func (u *SignInWithGoogle) Execute(ctx context.Context, profile GoogleProfile) (
 
 	var account *identity.Account
 
-	_, err = tx.Accounts().FindByIdentity(ctx, identity.ProviderGoogle, profile.Subject)
+	account, err = tx.Accounts().FindByIdentity(ctx, identity.ProviderGoogle, profile.Subject)
 
 	switch {
 	case err == nil:
-		return AccountView{}, errors.New("not implemented: FR5-T1")
+		account.RefreshProfile(profile.Name, profile.Email, profile.PictureURL)
+
+		if err := tx.UpdateProfile(ctx, account); err != nil {
+			return AccountView{}, fmt.Errorf("update google profile: %w", err)
+		}
 
 	case errors.Is(err, identity.ErrAccountNotFound):
 		account, err = u.createAccount(ctx, tx, profile, now)

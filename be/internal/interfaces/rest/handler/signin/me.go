@@ -18,29 +18,12 @@ type account struct {
 
 // Me answers GET /api/me. It reads the SSO Session and never extends it.
 func (h *Handler) Me(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
-
-	token := web.SessionToken(r)
-	if token == "" {
-		h.notSignedIn(w)
-
+	accountID, ok := h.liveAccountID(w, r)
+	if !ok {
 		return
 	}
 
-	live, err := h.deps.ResolveSession.Execute(ctx, token)
-	if errors.Is(err, session.ErrSessionNotFound) {
-		h.notSignedIn(w)
-
-		return
-	}
-
-	if err != nil {
-		h.unexpected(w, err)
-
-		return
-	}
-
-	view, err := h.deps.GetAccount.Execute(ctx, live.AccountID)
+	view, err := h.deps.GetAccount.Execute(r.Context(), accountID)
 	if errors.Is(err, identity.ErrAccountNotFound) {
 		h.notSignedIn(w)
 
@@ -58,6 +41,32 @@ func (h *Handler) Me(w http.ResponseWriter, r *http.Request) {
 		Email:      view.Email,
 		PictureURL: pictureURL(view.PictureURL),
 	})
+}
+
+// liveAccountID returns the ID of the Account of the request's SSO Session. Without a live SSO Session
+// it answers 401 and reports false; a failed lookup answers 500 and reports false too.
+func (h *Handler) liveAccountID(w http.ResponseWriter, r *http.Request) (int64, bool) {
+	token := web.SessionToken(r)
+	if token == "" {
+		h.notSignedIn(w)
+
+		return 0, false
+	}
+
+	live, err := h.deps.ResolveSession.Execute(r.Context(), token)
+	if errors.Is(err, session.ErrSessionNotFound) {
+		h.notSignedIn(w)
+
+		return 0, false
+	}
+
+	if err != nil {
+		h.unexpected(w, err)
+
+		return 0, false
+	}
+
+	return live.AccountID, true
 }
 
 func (h *Handler) notSignedIn(w http.ResponseWriter) {

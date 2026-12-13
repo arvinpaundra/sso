@@ -3,10 +3,15 @@ package identity
 import (
 	"strings"
 	"time"
+	"unicode/utf8"
 )
+
+// MaxNameLength is the most characters a name may have, counted as the Person typed it.
+const MaxNameLength = 100
 
 // Account is one person's identity on the platform. Its Subject is the ID Clients see.
 // SignsInWithGoogle is read with the Account: it tells whether a Google Identity is linked to it.
+// GoogleName is the name Google sent at the Google Identity's last sign-in, or "" when none is recorded.
 type Account struct {
 	ID                int64
 	Subject           Subject
@@ -16,6 +21,7 @@ type Account struct {
 	PasswordHash      string
 	PictureURL        string
 	SignsInWithGoogle bool
+	GoogleName        string
 }
 
 // NewPasswordAccount returns the Account of a sign-up. Its email is unconfirmed until the Person
@@ -30,7 +36,8 @@ func NewPasswordAccount(subject Subject, name, email, passwordHash string) *Acco
 }
 
 // NewGoogleAccount returns the Account for a first Google login. Google verified the email,
-// so it is confirmed from the start, and the Account has no password.
+// so it is confirmed from the start, and the Account has no password. The name Google sent is
+// recorded too, so that a later Google sign-in can tell whether the Person has changed it.
 func NewGoogleAccount(subject Subject, name, email, pictureURL string, at time.Time) *Account {
 	return &Account{
 		Subject:          subject,
@@ -38,14 +45,37 @@ func NewGoogleAccount(subject Subject, name, email, pictureURL string, at time.T
 		Email:            NormalizeEmail(email),
 		EmailConfirmedAt: &at,
 		PictureURL:       pictureURL,
+		GoogleName:       name,
 	}
 }
 
-// RefreshProfile takes the name, email and picture that Google sent with the latest login.
-func (a *Account) RefreshProfile(name, email, pictureURL string) {
-	a.Name = name
+// RefreshProfile takes the name, email and picture that Google sent with the latest login. The
+// name follows Google only while the Person has not changed it: an Account whose name is still the
+// one Google sent, or whose Google Identity recorded no name, takes Google's new name. The name Google
+// sent is recorded in every case.
+func (a *Account) RefreshProfile(googleName, email, pictureURL string) {
+	if a.GoogleName == "" || a.Name == a.GoogleName {
+		a.Name = googleName
+	}
+
+	a.GoogleName = googleName
 	a.Email = NormalizeEmail(email)
 	a.PictureURL = pictureURL
+}
+
+// ChangeName sets the name the Person typed, trimmed. The length limit counts the name as typed,
+// before trimming. A name that is blank once trimmed, or too long, is refused with ErrInvalidName and
+// the Account keeps its name.
+func (a *Account) ChangeName(typed string) error {
+	trimmed := strings.TrimSpace(typed)
+
+	if trimmed == "" || utf8.RuneCountInString(typed) > MaxNameLength {
+		return ErrInvalidName
+	}
+
+	a.Name = trimmed
+
+	return nil
 }
 
 // HasConfirmedEmail reports whether the email has been confirmed.

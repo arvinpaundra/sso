@@ -14,7 +14,7 @@ import (
 )
 
 // accountModel is the accounts table. Nullable columns are pointers, so NULL stays NULL.
-// SignsInWithGoogle is read from a subquery only; it is never written.
+// SignsInWithGoogle and GoogleName are read from a subquery or a join only; they are never written.
 type accountModel struct {
 	ID                int64      `gorm:"column:id;primaryKey"`
 	Subject           string     `gorm:"column:subject"`
@@ -24,6 +24,7 @@ type accountModel struct {
 	PasswordHash      *string    `gorm:"column:password_hash"`
 	PictureURL        *string    `gorm:"column:picture_url"`
 	SignsInWithGoogle bool       `gorm:"->;column:signs_in_with_google"`
+	GoogleName        *string    `gorm:"->;column:google_name"`
 }
 
 func (accountModel) TableName() string {
@@ -47,13 +48,15 @@ func (confirmationLinkModel) TableName() string {
 	return "email_confirmations"
 }
 
-// identityModel is the identities table: one provider login of an Account.
+// identityModel is the identities table: one provider login of an Account. Name is the name the
+// provider sent at the last sign-in, NULL when none was recorded.
 type identityModel struct {
-	ID              int64  `gorm:"column:id;primaryKey"`
-	AccountID       int64  `gorm:"column:account_id"`
-	Provider        string `gorm:"column:provider"`
-	ProviderSubject string `gorm:"column:provider_subject"`
-	Email           string `gorm:"column:email"`
+	ID              int64   `gorm:"column:id;primaryKey"`
+	AccountID       int64   `gorm:"column:account_id"`
+	Provider        string  `gorm:"column:provider"`
+	ProviderSubject string  `gorm:"column:provider_subject"`
+	Email           string  `gorm:"column:email"`
+	Name            *string `gorm:"column:name"`
 }
 
 func (identityModel) TableName() string {
@@ -140,13 +143,14 @@ func findByID(db *gorm.DB, id int64, lock bool) (*identity.Account, error) {
 	return toAccount(row, err)
 }
 
-// FindByIdentity locks the Account row, since the callers that find it go on to update it.
+// FindByIdentity locks the Account row, since the callers that find it go on to update it. It reads
+// the name the Google Identity recorded with the Account, and locks nothing else.
 func (r *Repository) FindByIdentity(ctx context.Context, provider, providerSubject string) (*identity.Account, error) {
 	var row accountModel
 
 	err := r.db.WithContext(ctx).
 		Model(&accountModel{}).
-		Select("accounts.*").
+		Select("accounts.*, identities.name AS google_name").
 		Joins("JOIN identities ON identities.account_id = accounts.id AND identities.deleted_at IS NULL").
 		Where("identities.provider = ? AND identities.provider_subject = ?", provider, providerSubject).
 		Where("accounts.deleted_at IS NULL").
@@ -367,6 +371,24 @@ func (t *transaction) CreatePasswordAccount(ctx context.Context, account *identi
 	return nil
 }
 
+// ChangeName writes the name of an Account and its updated time. It names its columns, so that the
+// update can never touch the email, the picture or the Google name.
+func (t *transaction) ChangeName(ctx context.Context, account *identity.Account) error {
+	err := t.db.WithContext(ctx).
+		Model(&accountModel{}).
+		Where("id = ? AND deleted_at IS NULL", account.ID).
+		Updates(map[string]any{
+			"name":       account.Name,
+			"updated_at": gorm.Expr("now()"),
+		}).
+		Error
+	if err != nil {
+		return fmt.Errorf("change account name: %w", err)
+	}
+
+	return nil
+}
+
 // ConfirmAccount writes the email's confirmation time. It names its column, so that an update
 // can never touch the rest of the row.
 func (t *transaction) ConfirmAccount(ctx context.Context, account *identity.Account) error {
@@ -454,6 +476,7 @@ func (t *transaction) CreateGoogleAccount(ctx context.Context, account *identity
 		Provider:        identity.ProviderGoogle,
 		ProviderSubject: providerSubject,
 		Email:           account.Email,
+		Name:            nullableString(account.GoogleName),
 	}
 
 	if err := t.db.WithContext(ctx).Create(&link).Error; err != nil {
@@ -463,8 +486,9 @@ func (t *transaction) CreateGoogleAccount(ctx context.Context, account *identity
 	return nil
 }
 
-// UpdateProfile writes the name, email and picture of an Account. Updates name their columns,
-// since a struct update would skip the empty picture that clears it.
+// UpdateProfile writes the name, email and picture of an Account, and the name Google sent on its live
+// Google Identity. Updates name their columns, since a struct update would skip the empty picture that
+// clears it.
 func (t *transaction) UpdateProfile(ctx context.Context, account *identity.Account) error {
 	err := t.db.WithContext(ctx).
 		Model(&accountModel{}).
@@ -478,6 +502,17 @@ func (t *transaction) UpdateProfile(ctx context.Context, account *identity.Accou
 		Error
 	if err != nil {
 		return fmt.Errorf("update account profile: %w", err)
+	}
+
+	err = t.db.WithContext(ctx).
+		Model(&identityModel{}).
+		Where("account_id = ? AND provider = ? AND deleted_at IS NULL", account.ID, identity.ProviderGoogle).
+		Updates(map[string]any{
+			"name": nullableString(account.GoogleName),
+		}).
+		Error
+	if err != nil {
+		return fmt.Errorf("update google identity name: %w", err)
 	}
 
 	return nil
@@ -509,6 +544,7 @@ func toAccount(row accountModel, err error) (*identity.Account, error) {
 		PasswordHash:      derefString(row.PasswordHash),
 		PictureURL:        derefString(row.PictureURL),
 		SignsInWithGoogle: row.SignsInWithGoogle,
+		GoogleName:        derefString(row.GoogleName),
 	}, nil
 }
 

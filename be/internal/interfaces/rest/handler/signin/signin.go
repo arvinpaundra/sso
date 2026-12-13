@@ -15,6 +15,7 @@ import (
 type Deps struct {
 	SignInWithPassword  *appidentity.SignInWithPassword
 	GetAccount          *appidentity.GetAccount
+	ChangeName          *appidentity.ChangeName
 	StartSession        *appsession.StartSession
 	ResolveSession      *appsession.ResolveSession
 	CompleteAuthRequest *appgrant.CompleteAuthRequest
