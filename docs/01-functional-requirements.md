@@ -39,7 +39,8 @@ A Person who uses several of our apps needs one Account and one sign-in: they si
 - Sign in, wrong email or password: a red banner above the form, "That email and password don't match. Try again, or reset your password." ("reset your password" opens FR-4). The email stays filled in; the password is cleared.
 - Sign in, locked: a red banner, "Too many attempts. Wait 15 minutes, or reset your password to sign in now."
 - **Confirm your email first** (single column): "Confirm your email first" and "We sent a link to **<email>** when you created your account. Open it to finish, and you'll be signed in to <Client name>." (no Client: "…Open it to finish, and you'll be signed in."); **Send a new link** (secondary); "Back to sign in". After sending: a blue notice "We sent a new link. It can take a minute to arrive." and the button stays inactive for 60 seconds.
-- **You're signed in** (single column): "You're signed in" and "Every app signs you in with this account automatically."; an account card with the avatar (the Google picture, or the name's initials), the name and the email; **Sign out** (secondary).
+- **You're signed in** (single column): "You're signed in" and "Every app signs you in with this account automatically."; a profile card in one row: the avatar (the Google picture, or the name's initials), the name, the email, then two icon buttons, **Edit profile** (pencil, FR-5) and **Sign out**. They have no border or background until hovered or pressed; hovering or focusing one shows its label, and screen readers always read it. A long name or email is cut off with "…".
+- You're signed in, **Sign out** pressed: a spinner replaces its icon, its label is "Signing out…", and both icon buttons are inactive.
 - **Email already has an account** (single column): "This email already has an account" and "**<email>** already has an account that signs in with a password. Sign in with your email and password instead."; **Sign in with password**, which opens the sign-in page for the same Client with the email filled in; "Forgot password?", which opens FR-4.
 - **Sign-in cancelled**: "Sign-in cancelled" and "You left Google before it finished. Nothing was changed."; **Try again**.
 - **Google email not verified**: "We couldn't verify your email" and "The email on your Google account, **<email>**, isn't verified yet. Verify it with Google, or sign in with an email and password."; **Back to sign in**.
@@ -79,7 +80,7 @@ A Person signing out of one of our apps expects to be signed out of all of them,
 - **Won't:** signing out of a single Client only (each Client does that itself); signing out other devices; signing the Person out of Google.
 
 **Screens** (single column)
-- **Confirm sign-out**: "Sign out of every app?" and "You'll be signed out here and in every app you used in this browser."; the account card; **Sign out**; **Cancel** (secondary).
+- **Confirm sign-out**: "Sign out of every app?" and "You'll be signed out here and in every app you used in this browser."; the account card (avatar, name and email); **Sign out**; **Cancel** (secondary).
 - Confirm, pressed: **Sign out** reads "Signing out…" with a spinner; both buttons are inactive.
 - **Signed out**: "You're signed out" and "You've been signed out of every app in this browser."; **Sign in again** (secondary), which opens the sign-in page with no Client. Also shown when a sign-out link is opened while already signed out.
 - **Page expired**: "This page has expired" and "For your security, sign-out pages expire after a while. You're still signed in."; **Sign out**, which shows a fresh confirmation.
@@ -175,23 +176,36 @@ A Person who forgot their password needs to choose a new one using only their em
 - A reset lifts a too-many-attempts lock on that email at once.
 - A reset request for an Account that signs in only with Google adds no password: signing in with any password for that email still shows "That email and password don't match."
 
-## FR-5 Change your name (S)
+## FR-5 Edit your profile (S)
 
-A Person whose name is wrong or has changed needs to correct it from the app they are using, and have every app show the new one.
+A Person whose details are wrong or have changed needs to correct them once, at `sso.<domain>`, and have every app show the new ones. Today that means the name; other details may follow.
 
-- A Client can change the name of the Person signed in to it, and nobody else's.
-- It is allowed only while the Person's sign-in at `sso.<domain>` is active. Otherwise the Client is told to have them sign in again.
-- A name follows the sign-up rules: not blank, at most 100 characters, with spaces around it removed.
-- The Client that changed it gets the new name back at once. Other Clients get it the next time they ask for the Person's details or sign them in.
+- **Edit profile** on "You're signed in" opens a page with the current name filled in, and the email shown but not editable.
+- A Client can link to that page, but can't change the details itself. Someone who isn't signed in gets the sign-in page first, then "You're signed in".
+- The name must not be blank and has at most 100 characters. Spaces around it are removed.
+- Clients get the new name the next time they ask for the Person's details or sign them in.
 - A name the Person changed stays: later Google sign-ins update the email and picture, but not the name. A name never changed still follows Google.
-- **Won't:** changing the email, password or picture; new details such as a phone number; going back to Google's name automatically; a screen at `sso.<domain>`; telling other Clients immediately.
+- **Cancel** changes nothing and returns to "You're signed in".
+- **Won't:** changing the email, password or picture; new details such as a phone number; changing details from inside a Client; returning to the Client afterwards; going back to Google's name automatically; telling Clients immediately.
+
+**Screens** (single column, no logo)
+- **You're signed in**: the profile card with **Edit profile** and **Sign out**, described in FR-1.
+- **Edit profile**: "Edit profile" and "Every app shows these details the next time it signs you in."; a card with a Name field (placeholder "Your name") and an inactive Email field with the hint "Your email can't be changed."; below them **Cancel** (no border) and **Save changes**, inactive until something changes.
+- Edit profile, saving: the button reads "Saving…" with a spinner; the Name field and both buttons are inactive.
+- Edit profile, errors under the Name field in red: "Enter your name.", "Use at most 100 characters."
+- Edit profile, saving failed: a red banner at the top of the card, "We couldn't save your changes. Please try again in a minute.", with "Reference: <code>" on its own line inside it. The code never breaks across lines. The typed name stays and **Save changes** works again.
+- Saved: "You're signed in" with the new name and a blue notice above the card, "Your profile was updated.", gone after a reload.
 
 **Acceptance**
-- Changing the name returns the new name. "You're signed in", the Person's details and the next sign-in to any Client all show it, with the same Subject.
+- **Edit profile** shows the current name and email; the email can't be edited, and **Save changes** is inactive while the name is unchanged.
+- Saving a valid name shows "You're signed in" with the new name and "Your profile was updated."
+- The Person's details and the next sign-in to any Client show the new name, with the same Subject.
 - "  Rina Hartono  " is saved as "Rina Hartono".
-- An empty name, only spaces, or 101 characters is refused and changes nothing; 100 characters is accepted.
+- An empty name or only spaces shows "Enter your name."; 101 characters shows "Use at most 100 characters."; neither changes anything. 100 characters is accepted.
+- **Cancel** shows "You're signed in" with the old name and no notice.
 - After a changed name, signing in with Google keeps it and still updates the email and picture. Without a change, the name follows Google.
-- A request with no valid proof of sign-in, or made after the Person signed out, is refused and changes nothing.
+- A failed save shows "We couldn't save your changes." with a reference code, keeps the typed name and changes nothing.
+- Opening the page or saving while signed out shows the sign-in page and changes nothing.
 - Only the signed-in Person's Account changes.
 
 ## FR-6 Unlink an app from your account (S)
@@ -199,7 +213,7 @@ A Person whose name is wrong or has changed needs to correct it from the app the
 A Person who is done with one app needs to remove it from their Account without losing the Account or their other apps.
 
 - A Client can unlink itself from the Account of the Person signed in to it. It can't unlink another Client.
-- It is allowed only while the Person's sign-in at `sso.<domain>` is active, as in FR-5.
+- It is allowed only while the Person's sign-in at `sso.<domain>` is active. Otherwise the Client is told to have them sign in again.
 - Unlinking is immediate: the Client can no longer read the Person's details with anything it was given before.
 - The Account, the sign-in at `sso.<domain>` and all other Clients stay as they are.
 - The Client erases its own data and ends its own sessions. It is sent no notice, because it made the request.
@@ -219,7 +233,7 @@ A Person who is done with one app needs to remove it from their Account without 
 A Person who no longer wants their Account needs to delete it from the app they are using, and have their personal data gone from the sign-in service and the deletion known to every app.
 
 - A Client the Operator allowed can delete the Account of the Person signed in to it. Clients are not allowed unless the Operator says so.
-- It is allowed only while the Person's sign-in at `sso.<domain>` is active, as in FR-5.
+- It is allowed only while the Person's sign-in at `sso.<domain>` is active, as in FR-6.
 - The Client confirms with the Person first: it says what is lost and that this affects every app, and asks them to type their email. The deletion request itself asks for nothing more.
 - Deletion is immediate and can't be undone. It happens completely or not at all, and never waits for a Client to answer.
 - The name, email, picture, password and Google login are erased. What remains identifies nobody, and the Subject is never reused.
