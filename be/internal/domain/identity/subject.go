@@ -34,7 +34,26 @@ func NewSubject() (Subject, error) {
 // ErrInvalidSubject means a text does not have the form of a Subject.
 var ErrInvalidSubject = errors.New("invalid subject")
 
+// subjectLength is the length of the base32 part of a Subject.
+const subjectLength = 26
+
 // ParseSubject returns the Subject in text, or ErrInvalidSubject when it does not have the form NewSubject gives.
-func ParseSubject(_ string) (Subject, error) {
-	return "", errors.New("not implemented: FR8-T1")
+func ParseSubject(text string) (Subject, error) {
+	encoded, found := strings.CutPrefix(text, subjectPrefix)
+	if !found || len(encoded) != subjectLength {
+		return "", ErrInvalidSubject
+	}
+
+	for i := 0; i < len(encoded); i++ {
+		if !isSubjectDigit(encoded[i]) {
+			return "", ErrInvalidSubject
+		}
+	}
+
+	return Subject(text), nil
+}
+
+// isSubjectDigit reports whether c is one of the lower-case base32 characters a Subject uses.
+func isSubjectDigit(c byte) bool {
+	return (c >= 'a' && c <= 'z') || (c >= '2' && c <= '7')
 }
