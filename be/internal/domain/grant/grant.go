@@ -45,6 +45,9 @@ type AuthRequest struct {
 	GoogleOutcomeEmail  string
 	CreatedAt           time.Time
 	ExpiresAt           time.Time
+
+	// RevokedAt is set once the Client was unlinked from the Account; a revoked Auth Request is not found.
+	RevokedAt *time.Time
 }
 
 // GoogleOutcome is how a Google sign-in ended without signing the Person in; empty when it did not.

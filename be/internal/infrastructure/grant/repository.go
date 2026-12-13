@@ -45,6 +45,7 @@ type authRequestRow struct {
 	GoogleOutcomeEmail  string
 	CreatedAt           time.Time
 	ExpiresAt           time.Time
+	RevokedAt           *time.Time
 }
 
 func (authRequestRow) TableName() string {
@@ -88,7 +89,11 @@ func (r *Repository) FindByID(ctx context.Context, id string) (*grant.AuthReques
 
 	var row authRequestRow
 
-	err := r.db.WithContext(ctx).Where("id = ?", id).Take(&row).Error
+	err := r.db.
+		WithContext(ctx).
+		Where("id = ? AND revoked_at IS NULL", id).
+		Take(&row).
+		Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, grant.ErrAuthRequestNotFound
 	}
@@ -207,7 +212,11 @@ func (r *Repository) ConsumeCode(ctx context.Context, codeHash []byte, at time.T
 
 		var row authRequestRow
 
-		err = tx.Where("id = ?", code.AuthRequestID).Take(&row).Error
+		// A revoked Auth Request refuses its code. Returning the error rolls back the code's use too.
+		err = tx.Where("id = ? AND revoked_at IS NULL", code.AuthRequestID).Take(&row).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return grant.ErrAuthorizationCodeNotFound
+		}
 		if err != nil {
 			return fmt.Errorf("find auth request of code: %w", err)
 		}
@@ -286,6 +295,7 @@ func authRequestRowFrom(req *grant.AuthRequest) authRequestRow {
 		GoogleOutcomeEmail:  req.GoogleOutcomeEmail,
 		CreatedAt:           req.CreatedAt,
 		ExpiresAt:           req.ExpiresAt,
+		RevokedAt:           req.RevokedAt,
 	}
 }
 
@@ -317,6 +327,7 @@ func (row authRequestRow) toDomain() *grant.AuthRequest {
 		GoogleOutcomeEmail:  row.GoogleOutcomeEmail,
 		CreatedAt:           row.CreatedAt,
 		ExpiresAt:           row.ExpiresAt,
+		RevokedAt:           row.RevokedAt,
 	}
 }
 

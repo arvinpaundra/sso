@@ -8,10 +8,12 @@ import (
 	"github.com/zitadel/oidc/v3/pkg/op"
 )
 
-// IDTokenHint is what a sign-out's id_token_hint says: whom the Client signed in, and which Client it was.
+// IDTokenHint is what an id_token_hint says: whom the Client signed in, which Client it was, and the Auth
+// Request the sign-in was made with.
 type IDTokenHint struct {
-	Subject  string
-	ClientID string
+	Subject       string
+	ClientID      string
+	AuthRequestID string
 }
 
 // IDTokenHint checks that hint is an ID token this provider signed. An expired one is still accepted, since
@@ -38,7 +40,8 @@ func (p *Provider) IDTokenHint(ctx context.Context, hint string) (IDTokenHint, e
 	}
 
 	return IDTokenHint{
-		Subject:  claims.Subject,
-		ClientID: clientID,
+		Subject:       claims.Subject,
+		ClientID:      clientID,
+		AuthRequestID: claims.JWTID,
 	}, nil
 }

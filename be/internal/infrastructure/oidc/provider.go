@@ -236,9 +236,15 @@ func (s *storage) DeleteAuthRequest(_ context.Context, _ string) error {
 	return nil
 }
 
-// CreateAccessToken returns the ID of a JWT access token, which the library signs.
-func (s *storage) CreateAccessToken(_ context.Context, _ op.TokenRequest) (string, time.Time, error) {
-	return grant.NewID(), s.config.Clock.Now().Add(grant.TokenLifetime), nil
+// CreateAccessToken returns the ID of a JWT access token, which the library signs. The ID is the Auth Request's,
+// so revoking the Auth Request refuses the access token too.
+func (s *storage) CreateAccessToken(_ context.Context, request op.TokenRequest) (string, time.Time, error) {
+	authReq, ok := request.(*authRequest)
+	if !ok {
+		return "", time.Time{}, errNotOffered
+	}
+
+	return authReq.req.ID, s.config.Clock.Now().Add(grant.TokenLifetime), nil
 }
 
 func (s *storage) CreateAccessAndRefreshTokens(_ context.Context, _ op.TokenRequest, _ string) (string, string, time.Time, error) {
@@ -333,11 +339,18 @@ func (s *storage) SetUserinfoFromScopes(ctx context.Context, userinfo *oidc.User
 	return nil
 }
 
-// SetUserinfoFromRequest adds the SSO Session's sid to the ID token, so a Client can match a logout token to the
-// session it started. An Auth Request without a session has no sid to add.
+// SetUserinfoFromRequest adds the Auth Request's ID as the ID token's jti, so a Client can name the sign-in
+// it holds as a proof. It also adds the SSO Session's sid, so a Client can match a logout token to the session
+// it started. An Auth Request without a session has no sid to add.
 func (s *storage) SetUserinfoFromRequest(ctx context.Context, userinfo *oidc.UserInfo, request op.IDTokenRequest, _ []string) error {
 	authReq, ok := request.(*authRequest)
-	if !ok || authReq.req.SessionID == nil {
+	if !ok {
+		return nil
+	}
+
+	userinfo.AppendClaims("jti", authReq.req.ID)
+
+	if authReq.req.SessionID == nil {
 		return nil
 	}
 
@@ -351,8 +364,14 @@ func (s *storage) SetUserinfoFromRequest(ctx context.Context, userinfo *oidc.Use
 	return nil
 }
 
-// SetUserinfoFromToken serves the profile claims for a token that carries no scopes of its own.
-func (s *storage) SetUserinfoFromToken(ctx context.Context, userinfo *oidc.UserInfo, _, subject, _ string) error {
+// SetUserinfoFromToken serves the profile claims for an access token. The token names its Auth Request, which
+// must not be revoked: a Client unlinked from the Account is refused at once. The Auth Request's own expiry does
+// not count here, since an access token may outlive it.
+func (s *storage) SetUserinfoFromToken(ctx context.Context, userinfo *oidc.UserInfo, tokenID, subject, _ string) error {
+	if _, err := s.requests.FindByID(ctx, tokenID); err != nil {
+		return err
+	}
+
 	return s.SetUserinfoFromScopes(ctx, userinfo, subject, "", []string{oidc.ScopeProfile, oidc.ScopeEmail})
 }
 
