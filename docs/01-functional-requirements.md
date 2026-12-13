@@ -112,18 +112,20 @@ A Person without a Google account, or who would rather not use it, needs to crea
 - Creating the Account sends a confirmation link to the email; the Account can't sign in with its password until the link is opened.
 - The link works once, for 24 hours. Opening it confirms the email, signs the Person in and takes them to the Client they started from.
 - **Send a new link** sends a fresh link, at most once a minute; earlier links stop working.
-- When the email already has an Account, the page looks exactly as if it worked, and the email says the Account already exists, with a sign-in link. Nobody can learn from the page which emails have an Account.
+- When the email already has an Account, the form says so and how to sign in, or, when that email isn't confirmed yet, offers a new link. Nothing is created or changed, the first name and password stay, and no email is sent unless the Person asks for the new link. This page therefore shows which emails have an Account; the sign-in and reset pages still don't.
 - **Won't:** usernames; choosing a profile picture; checking passwords against breach lists; inviting others.
 
 **Screens**
 - **Create your account** (split): "Create your account" and "One account for every app. You'll continue to **<Client name>** when you're done."; a Name field with placeholder "Your name"; Email ("you@example.com"); Password with the hint "At least 8 characters."; **Create account**; an "or" divider; **Continue with Google**; "Already have an account? Sign in".
 - Create, pressed: the button reads "Creating account…" with a spinner and is inactive.
 - Create, field errors under the field in red: "Enter your name.", "Enter a valid email address.", "Use at least 8 characters."
+- Create, email already has a confirmed Account with a password: a red banner above the form, "This email already has an account. Sign in, or reset your password." ("Sign in" opens the sign-in page for the same Client with the email filled in; "reset your password" opens FR-4). The name and email stay filled in; the password is cleared. The banner goes when **Create account** is pressed again.
+- Create, email already has an Account that signs in only with Google: the same, with "This email already has an account. It signs in with Google, so use Continue with Google below." and no links.
+- Create, email already has an Account that isn't confirmed yet: the same, with "You already started creating an account with this email. Open the link we sent you, or send a new link." ("send a new link" sends one and shows Check your email with the notice and the button inactive for 60 seconds).
 - **Check your email** (single column): "Check your email" and "We sent a link to **<email>**. Open it within 24 hours to finish creating your account."; **Send a new link** (secondary); "Use a different email", which goes back to the form with the name filled in. After sending: the blue notice "We sent a new link. It can take a minute to arrive." and the button stays inactive for 60 seconds.
 - **Link expired** (single column): "This link has expired" and "Confirmation links work once, for 24 hours. Send yourself a new one."; the Email field, filled in; **Send a new link**, which shows Check your email with the notice.
 - Emails carry the brand of the Client the Person started from: its name as the sender and its logo at the top. With no Client, the sender is "Your account team", there is no logo, and "for <Client name>" is left out.
 - Email **"Confirm your email for <Client name>"**: "Hi <name>, confirm this is your email to finish creating your account."; a **Confirm email** button; "This link works once, for 24 hours. If you didn't create an account, ignore this email and nothing happens."
-- Email **"You already have an account"**: "Hi <name>, someone tried to create an account with this email, but you already have one." (an Account that signs in with Google adds "It signs in with Google."); a **Sign in** button; "Forgot your password? Reset it. If this wasn't you, ignore this email: your account hasn't changed."
 
 **Acceptance**
 - **Create an account** on the sign-in page for a Client shows "Create your account" naming that Client, Name, Email and Password, **Create account**, then **Continue with Google** below them.
@@ -133,7 +135,11 @@ A Person without a Google account, or who would rather not use it, needs to crea
 - Opening the link within 24 hours confirms the email, signs the Person in and returns them to the Client they started from, with that Account's Subject.
 - Opening the link a second time, after 24 hours, or after a newer link was sent shows "This link has expired".
 - **Send a new link** sends a new email and shows "We sent a new link."; it is inactive for 60 seconds after each send.
-- Creating an account with an email that already has an Account creates nothing, shows the same "Check your email" page, and sends "You already have an account" instead.
+- Creating an account with an email that already has a confirmed Account with a password shows "This email already has an account. Sign in, or reset your password." on the form, creates and changes nothing, and sends no email. The name and email stay filled in and the password field is empty.
+- With an email whose Account signs in only with Google, the form shows "This email already has an account. It signs in with Google, so use Continue with Google below." instead; nothing is created or changed, and no email is sent.
+- With an email whose Account isn't confirmed yet, the form shows "You already started creating an account with this email. Open the link we sent you, or send a new link." instead; nothing is created or changed, including the first name and password, and no email is sent.
+- **send a new link** in that banner sends a new confirmation email, at most once a minute, and shows "Check your email" with "We sent a new link."; opening that link signs the Person in to the Account they first created.
+- **Sign in** in the first banner shows the sign-in page for the same Client with the email filled in; **reset your password** shows "Reset your password".
 
 ## FR-4 Reset a forgotten password (M)
 
