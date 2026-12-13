@@ -45,7 +45,9 @@ func (u *SignInWithGoogle) Execute(ctx context.Context, profile GoogleProfile) (
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	account, err := tx.Accounts().FindByIdentity(ctx, identity.ProviderGoogle, profile.Subject)
+	var account *identity.Account
+
+	account, err = tx.Accounts().FindByIdentity(ctx, identity.ProviderGoogle, profile.Subject)
 
 	switch {
 	case err == nil:

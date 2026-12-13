@@ -14,6 +14,7 @@ var (
 	ErrEmailNotConfirmed        = errors.New("email not confirmed")
 	ErrEmailNotVerified         = errors.New("google email not verified")
 	ErrEmailHasPasswordAccount  = errors.New("email belongs to an account that signs in with a password")
+	ErrInvalidName              = errors.New("name is blank or longer than 100 characters")
 	ErrConfirmationLinkNotFound = errors.New("confirmation link not found")
 	ErrConfirmationLinkExpired  = errors.New("confirmation link expired, used or revoked")
 	ErrResetLinkNotFound        = errors.New("reset link not found")
@@ -84,6 +85,8 @@ type Tx interface {
 	CreateGoogleAccount(ctx context.Context, account *Account, providerSubject string) error
 	CreatePasswordAccount(ctx context.Context, account *Account) error
 	UpdateProfile(ctx context.Context, account *Account) error
+	// ChangeName saves the Account's name and nothing else.
+	ChangeName(ctx context.Context, account *Account) error
 	ConfirmAccount(ctx context.Context, account *Account) error
 	CreateConfirmationLink(ctx context.Context, link *ConfirmationLink) error
 	// RevokeConfirmationLinks revokes the Account's links that are neither used nor revoked yet.
