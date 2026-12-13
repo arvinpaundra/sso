@@ -1,0 +1,22 @@
+import { Schema } from "effect"
+import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api"
+import { NotSignedIn, Unexpected } from "./errors.ts"
+import { Account } from "./signIn.ts"
+import { Name } from "./signUp.ts"
+
+// ───── Schemas ─────
+
+/** What the Person can change about their own Account. The app trims the name before it sends it. */
+export const ProfileChange = Schema.Struct({ name: Name })
+export type ProfileChange = typeof ProfileChange.Type
+
+// ───── Endpoints ─────
+
+export class ProfileGroup extends HttpApiGroup.make("profile").add(
+  /** Changes the signed-in Person's Account and answers it as it is now. */
+  HttpApiEndpoint.patch("changeProfile", "/me", {
+    payload: ProfileChange,
+    success: Account,
+    error: [NotSignedIn, Unexpected]
+  })
+) {}

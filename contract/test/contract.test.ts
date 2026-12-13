@@ -22,6 +22,7 @@ describe("contract", () => {
     expect(routes.sort()).toEqual([
       "get /api/google-outcome",
       "get /api/me",
+      "patch /api/me",
       "post /api/confirm-email",
       "post /api/confirmation-links",
       "post /api/reset-links",

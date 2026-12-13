@@ -50,6 +50,7 @@ const fakeClient = (service: Partial<SsoClient["Service"]>) =>
         resets.push(request)
         return Effect.succeed({ redirect: callback })
       },
+      changeProfile: () => Effect.die("changeProfile not expected"),
       ...service
     })
   })

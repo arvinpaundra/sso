@@ -8,6 +8,7 @@ import { GooglePage } from "./pages/google/GooglePage.ts"
 import { InvalidLinkPage } from "./pages/invalid-link/InvalidLinkPage.ts"
 import { LoginPage } from "./pages/login/LoginPage.ts"
 import { NewPasswordPage } from "./pages/new-password/NewPasswordPage.ts"
+import { ProfilePage } from "./pages/profile/ProfilePage.ts"
 import { ResetPasswordPage } from "./pages/reset-password/ResetPasswordPage.ts"
 import { SignUpPage } from "./pages/sign-up/SignUpPage.ts"
 import { SignedOutPage } from "./pages/signout/SignedOutPage.ts"
@@ -40,6 +41,7 @@ export const App = Html.component({
     h.div.children(
       AppRoute.match(route, {
         Home: () => HomePage(h, { key: "home" }),
+        Profile: () => ProfilePage(h, { key: "profile" }),
         Login: (route) =>
           LoginPage(h, {
             key: "login",

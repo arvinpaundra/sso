@@ -226,6 +226,7 @@ func New(deps Deps) (http.Handler, error) {
 		router.Handlers{
 			SignIn:         signIn.SignIn,
 			Me:             signIn.Me,
+			ChangeProfile:  signIn.ChangeProfile,
 			GoogleOutcome:  googleSignIn.Outcome,
 			SignUp:         signUp.SignUp,
 			ConfirmEmail:   signUp.ConfirmEmail,
