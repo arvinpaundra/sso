@@ -3,6 +3,7 @@ package identity
 import (
 	"crypto/rand"
 	"encoding/base32"
+	"errors"
 	"fmt"
 	"strings"
 )
@@ -28,4 +29,12 @@ func NewSubject() (Subject, error) {
 	encoded := strings.ToLower(subjectEncoding.EncodeToString(random))
 
 	return Subject(subjectPrefix + encoded), nil
+}
+
+// ErrInvalidSubject means a text does not have the form of a Subject.
+var ErrInvalidSubject = errors.New("invalid subject")
+
+// ParseSubject returns the Subject in text, or ErrInvalidSubject when it does not have the form NewSubject gives.
+func ParseSubject(_ string) (Subject, error) {
+	return "", errors.New("not implemented: FR8-T1")
 }

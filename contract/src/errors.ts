@@ -60,6 +60,11 @@ export class SignOutRequestExpired extends Schema.TaggedError<SignOutRequestExpi
   "SignOutRequestExpired", fields, { httpApiStatus: 410 }
 ) {}
 
+/** A Client's credentials are missing, wrong, or not a registered Client's: one answer for all. */
+export class InvalidClient extends Schema.TaggedError<InvalidClient>()(
+  "InvalidClient", fields, { httpApiStatus: 401 }
+) {}
+
 export class NotSignedIn extends Schema.TaggedError<NotSignedIn>()("NotSignedIn", fields, { httpApiStatus: 401 }) {}
 
 export class NotFound extends Schema.TaggedError<NotFound>()("NotFound", fields, { httpApiStatus: 404 }) {}

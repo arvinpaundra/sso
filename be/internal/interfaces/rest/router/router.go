@@ -33,6 +33,7 @@ type Handlers struct {
 	ResetPassword  http.HandlerFunc
 	UnlinkAccount  http.HandlerFunc
 	DeleteAccount  http.HandlerFunc
+	LookUpAccounts http.HandlerFunc
 	Authorize      http.Handler
 	Provider       http.Handler // the OpenID provider's own endpoints
 }
@@ -59,6 +60,10 @@ func routes(settings Settings, h Handlers) []route {
 		{"POST /api/reset-links", middleware.SameOrigin(settings.Issuer)(h.SendResetLink)},
 		{"POST /api/reset-links/check", middleware.SameOrigin(settings.Issuer)(h.CheckResetLink)},
 		{"POST /api/reset-password", middleware.SameOrigin(settings.Issuer)(h.ResetPassword)},
+
+		// Clients' servers call this one with their own secret. They send no Origin and no cookie counts,
+		// so the same-origin check does not apply.
+		{"POST /api/accounts/lookup", h.LookUpAccounts},
 
 		{"GET /login/google", h.GoogleStart},
 		{"GET /callback/google", h.GoogleCallback},

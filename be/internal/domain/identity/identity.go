@@ -39,6 +39,12 @@ type AccountReader interface {
 	FindByIdentity(ctx context.Context, provider, providerSubject string) (*Account, error)
 }
 
+// ConnectedAccountReader finds the live Accounts that have signed in to a Client and are still linked to it.
+type ConnectedAccountReader interface {
+	// ListConnected returns those among subjects, each once and in no set order. The others are left out.
+	ListConnected(ctx context.Context, clientID int64, subjects []Subject) ([]*Account, error)
+}
+
 // ConfirmationLinkReader finds Confirmation Links. Each method returns ErrConfirmationLinkNotFound
 // when there is none.
 type ConfirmationLinkReader interface {
