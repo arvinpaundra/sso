@@ -37,13 +37,13 @@ The allow-list and the origin secret are ADR 25; the TLS hop to Go is ADR 33; th
 | `deployment.yaml` | `sso-api`: 1 replica, rolling (below); `rest -p 8443`; env from the `sso-api` Secret; readiness and liveness `HTTPS GET /healthz` (answered without the origin secret); `requests: 50m/64Mi`, `limits: 256Mi` memory, no CPU limit (bcrypt); non-root, read-only root, no capabilities; a 10 s `preStop` sleep. `IMAGE` and `RELEASE` are filled in by the release |
 | `service.yaml` | ClusterIP 443 → 8443 |
 | `ingressroute.yaml` | Traefik `IngressRouteTCP` on `websecure`, `HostSNI(${API_HOST})`, `tls.passthrough`. The origin is reached only by the Pages Function |
-| `ingress-dns.yaml` | An `Ingress` that only gives external-dns the proxied `${API_HOST}` record (target `${API_TARGET_IP}`). It is on `websecure`, where Traefik matches the TCP route first, so it never serves a request |
+| `ingress-dns.yaml` | An `Ingress` that only gives external-dns the proxied `${API_HOST}` record (target `${API_TARGET_IP}`). Its class, `external-dns`, is one Traefik doesn't serve, so it adds no route |
 
 The `sso-api` Secret is not a file: the release builds it with `kubectl create secret generic --dry-run=client | kubectl apply`, because the signing key and the TLS pair are multi-line PEM.
 
 **No Traefik rate limit:** a TCP passthrough route can't see HTTP. Abuse limits are the server's own (ADRs 16, 37, 45).
 
-**DNS:** external-dns watches only `Ingress`, not `IngressRouteTCP`, so `ingress-dns.yaml` exists for it alone. Deleting it deletes the record (`--policy=sync`).
+**DNS:** external-dns watches only `Ingress`, not `IngressRouteTCP`, so `ingress-dns.yaml` exists for it alone; external-dns reads Ingresses of every class. It must not be of class `traefik`: Traefik would add an HTTP route for the host on `websecure` that takes the connections from the passthrough route, and Cloudflare would answer 526. Deleting it deletes the record (`--policy=sync`).
 
 **Migrations** never run at boot. Every release runs them before the rollout, as a one-off pod `sso-migrate` on the release's own image (`sso migrate up`, env from the `sso-api` Secret). `golang-migrate` applies only what is pending and takes a lock. A failed migration fails the release before the rollout, and the running version keeps serving.
 
@@ -114,9 +114,10 @@ One-time steps only the owner does, in order. Run `kubectl config use-context ku
 3. **SSL mode:** Cloudflare → `arvinpaundra.xyz` → Rules → Configuration Rules → hostname equals `sso-origin.arvinpaundra.xyz` → SSL: **Full (strict)**. The rule leaves Voca's and Grafana's mode as it is. The DNS record itself comes from external-dns on the first release.
 4. **Signing key and origin secret:**
    ```bash
-   openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out creds/signing-key.pem   # PKCS#8 "PRIVATE KEY"
-   openssl rand -hex 32                                                                   # SSO_ORIGIN_SECRET
+   openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -pkeyopt ec_param_enc:named_curve -out creds/signing-key.pem
+   openssl rand -hex 32   # SSO_ORIGIN_SECRET
    ```
+   `ec_param_enc:named_curve` matters with macOS's LibreSSL: its default writes the curve's parameters out in full, and Go refuses that key ("unknown elliptic curve").
 5. **Google OAuth:** Google Cloud Console → Credentials → the OAuth client → authorized redirect URI `https://sso.arvinpaundra.xyz/callback/google`.
 6. **Resend:** the domain of `SSO_MAIL_FROM` verified, and an API key.
 7. **GitHub secrets and variables**, every one in the tables above. Multi-line values from files:
