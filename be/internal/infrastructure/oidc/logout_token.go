@@ -26,7 +26,8 @@ const logoutTokenLifetime = 2 * time.Minute
 // logoutTokenType is the typ header the specification requires for logout tokens.
 const logoutTokenType jose.ContentType = "logout+jwt"
 
-// LogoutNotifier sends back-channel logout tokens, signed with the provider's key, to the Clients' addresses.
+// LogoutNotifier sends the notices a Client is owed, signed with the provider's key: a back-channel logout
+// token for a Sign-out, and a security event token for a deleted Account.
 type LogoutNotifier struct {
 	issuer string
 	key    *ecdsa.PrivateKey
@@ -43,18 +44,27 @@ func NewLogoutNotifier(issuer string, key *ecdsa.PrivateKey, httpClient *http.Cl
 	}
 }
 
-// logoutEvents is the events claim of a logout token: the back-channel logout event with an empty object.
-type logoutEvents map[string]struct{}
+// eventsClaim is the events claim of a signed token: each event the token reports, with an empty object.
+type eventsClaim map[string]struct{}
 
-// privateClaims are the logout token's claims beyond the registered ones in jwt.Claims.
-type privateClaims struct {
-	SID    string       `json:"sid"`
-	Events logoutEvents `json:"events"`
+// logoutClaims are the logout token's claims beyond the registered ones in jwt.Claims.
+type logoutClaims struct {
+	SID    string      `json:"sid"`
+	Events eventsClaim `json:"events"`
 }
 
-// Notify signs a fresh logout token for the notice and POSTs it as logout_token to the Client's back-channel
-// address. Any answer other than a 2xx is an error, so the notice is retried.
+// Notify sends the notice to the Client's address for its event. Any answer other than a 2xx is an error, so
+// the notice is retried.
 func (n *LogoutNotifier) Notify(ctx context.Context, d session.LogoutDelivery) error {
+	if d.Event == session.EventAccountDeleted {
+		return n.notifyAccountDeleted(ctx, d)
+	}
+
+	return n.notifyLogout(ctx, d)
+}
+
+// notifyLogout signs a fresh logout token for the notice and POSTs it as logout_token.
+func (n *LogoutNotifier) notifyLogout(ctx context.Context, d session.LogoutDelivery) error {
 	token, err := n.logoutToken(d)
 	if err != nil {
 		return fmt.Errorf("sign logout token: %w", err)
@@ -64,32 +74,38 @@ func (n *LogoutNotifier) Notify(ctx context.Context, d session.LogoutDelivery) e
 		"logout_token": {token},
 	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, d.BackchannelLogoutURI, strings.NewReader(form.Encode()))
-	if err != nil {
-		return fmt.Errorf("new logout request: %w", err)
-	}
-
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-
-	resp, err := n.http.Do(req)
-	if err != nil {
+	if err := n.post(ctx, d.Address, "application/x-www-form-urlencoded", form.Encode()); err != nil {
 		return fmt.Errorf("send logout token: %w", err)
-	}
-
-	defer func() {
-		_, _ = io.Copy(io.Discard, resp.Body)
-		_ = resp.Body.Close()
-	}()
-
-	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
-		return fmt.Errorf("send logout token: client answered %s", resp.Status)
 	}
 
 	return nil
 }
 
-// logoutToken signs the logout token for the notice with the provider's key, which the kid names.
+// logoutToken signs the logout token for the notice.
 func (n *LogoutNotifier) logoutToken(d session.LogoutDelivery) (string, error) {
+	now := n.clock.Now()
+
+	registered := jwt.Claims{
+		Issuer:   n.issuer,
+		Subject:  d.Subject,
+		Audience: jwt.Audience{d.ClientID},
+		IssuedAt: jwt.NewNumericDate(now),
+		Expiry:   jwt.NewNumericDate(now.Add(logoutTokenLifetime)),
+		ID:       grant.NewID(),
+	}
+
+	private := logoutClaims{
+		SID: d.SID,
+		Events: eventsClaim{
+			backchannelLogoutEvent: struct{}{},
+		},
+	}
+
+	return n.sign(logoutTokenType, registered, private)
+}
+
+// sign serializes the claims as a JWT of the given typ, signed with the provider's key, which the kid names.
+func (n *LogoutNotifier) sign(typ jose.ContentType, registered jwt.Claims, private any) (string, error) {
 	kid, err := keyID(&n.key.PublicKey)
 	if err != nil {
 		return "", err
@@ -103,29 +119,37 @@ func (n *LogoutNotifier) logoutToken(d session.LogoutDelivery) (string, error) {
 				KeyID: kid,
 			},
 		},
-		(&jose.SignerOptions{}).WithType(logoutTokenType),
+		(&jose.SignerOptions{}).WithType(typ),
 	)
 	if err != nil {
 		return "", err
 	}
 
-	now := n.clock.Now()
-
-	registered := jwt.Claims{
-		Issuer:   n.issuer,
-		Subject:  d.Subject,
-		Audience: jwt.Audience{d.ClientID},
-		IssuedAt: jwt.NewNumericDate(now),
-		Expiry:   jwt.NewNumericDate(now.Add(logoutTokenLifetime)),
-		ID:       grant.NewID(),
-	}
-
-	private := privateClaims{
-		SID: d.SID,
-		Events: logoutEvents{
-			backchannelLogoutEvent: struct{}{},
-		},
-	}
-
 	return jwt.Signed(signer).Claims(registered).Claims(private).Serialize()
+}
+
+// post sends body to the address with the Content-Type, and fails unless the Client answers 2xx.
+func (n *LogoutNotifier) post(ctx context.Context, address, contentType, body string) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, address, strings.NewReader(body))
+	if err != nil {
+		return fmt.Errorf("new request: %w", err)
+	}
+
+	req.Header.Set("Content-Type", contentType)
+
+	resp, err := n.http.Do(req)
+	if err != nil {
+		return fmt.Errorf("post: %w", err)
+	}
+
+	defer func() {
+		_, _ = io.Copy(io.Discard, resp.Body)
+		_ = resp.Body.Close()
+	}()
+
+	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
+		return fmt.Errorf("client answered %s", resp.Status)
+	}
+
+	return nil
 }
