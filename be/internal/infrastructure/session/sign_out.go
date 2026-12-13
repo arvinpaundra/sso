@@ -81,6 +81,22 @@ func RevokeAccountSessions(tx *gorm.DB, accountID int64, at time.Time) error {
 	return owe(tx, at, sessionIDs(rows))
 }
 
+// FailLogoutDeliveries gives up the logout notices owed to a Client for an Account that are neither
+// delivered nor given up yet. It runs on the caller's transaction, so the caller's commit makes it true
+// or nothing at all.
+func FailLogoutDeliveries(tx *gorm.DB, accountID, clientID int64, at time.Time) error {
+	err := tx.
+		Table("logout_deliveries").
+		Where("account_id = ? AND client_id = ? AND delivered_at IS NULL AND failed_at IS NULL", accountID, clientID).
+		Update("failed_at", at).
+		Error
+	if err != nil {
+		return fmt.Errorf("fail logout deliveries: %w", err)
+	}
+
+	return nil
+}
+
 // sessionIDs returns the IDs of the Sessions an update ended, so only those owe logout deliveries.
 func sessionIDs(rows []model) []int64 {
 	ids := make([]int64, 0, len(rows))
@@ -93,7 +109,8 @@ func sessionIDs(rows []model) []int64 {
 
 // owe inserts one logout delivery for each back-channel Client signed in during the Sessions with the
 // given IDs. It runs after those Sessions are revoked, and only the Sessions that update ended are passed
-// in, so a notice is owed once and never for a Session that was already ended.
+// in, so a notice is owed once and never for a Session that was already ended. A Client whose Connection
+// is revoked is unlinked from the Account, so it is owed nothing.
 func owe(tx *gorm.DB, at time.Time, ids []int64) error {
 	if len(ids) == 0 {
 		return nil
@@ -107,7 +124,14 @@ func owe(tx *gorm.DB, at time.Time, ids []int64) error {
 		WHERE sc.session_id IN ?
 		  AND c.backchannel_logout_uri IS NOT NULL
 		  AND c.backchannel_logout_uri <> ''
-		  AND c.deleted_at IS NULL`
+		  AND c.deleted_at IS NULL
+		  AND NOT EXISTS (
+		      SELECT 1
+		      FROM connections cn
+		      WHERE cn.account_id = s.account_id
+		        AND cn.client_id = sc.client_id
+		        AND cn.revoked_at IS NOT NULL
+		  )`
 
 	if err := tx.Exec(query, at, at, ids).Error; err != nil {
 		return fmt.Errorf("owe logout deliveries: %w", err)

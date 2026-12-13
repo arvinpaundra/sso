@@ -109,7 +109,8 @@ func (r *Repository) Record(ctx context.Context, accountID, clientID int64, at t
 				{Name: "account_id"},
 				{Name: "client_id"},
 			},
-			DoUpdates: clause.AssignmentColumns([]string{"last_used_at"}),
+			// The inserted row has no revoked_at, so copying it from the insert sets it to NULL.
+			DoUpdates: clause.AssignmentColumns([]string{"last_used_at", "revoked_at"}),
 		}).
 		Create(&row).
 		Error
