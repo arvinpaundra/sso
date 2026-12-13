@@ -1,4 +1,5 @@
 import {
+  AccountExists,
   Email,
   Name,
   NewPassword,
@@ -53,6 +54,7 @@ export const SignUpMessage = UiSchema.TaggedEnum({
   ClickedSendNewLink: { email: Schema.String },
   ClickedTryAgain: {},
   SucceededSignUp: { email: Schema.String },
+  RefusedSignUp: { refusal: AccountExists },
   SentNewLink: {},
   FailedRequest: { failure: Unexpected },
   CooldownEnded: {}
@@ -83,11 +85,9 @@ export class SignUp extends Command.Service<SignUp>()("signup/SignUp", {
           Effect.match({
             onSuccess: (sent) => SignUpMessage.SucceededSignUp({ email: sent.email }),
             onFailure: (failure) =>
-              SignUpMessage.FailedRequest({
-                failure: failure._tag === "AccountExists"
-                  ? new Unexpected({ message: "not implemented: FR3-T5", reference: "" })
-                  : failure
-              })
+              failure._tag === "AccountExists"
+                ? SignUpMessage.RefusedSignUp({ refusal: failure })
+                : SignUpMessage.FailedRequest({ failure })
           })
         )
       }
@@ -143,7 +143,8 @@ export const SignUpPageNoDeps = Html.component({
     sentTo: Schema.NullOr(Schema.String),
     noticeShown: Schema.Boolean,
     sendable: Schema.Boolean,
-    failure: Schema.NullOr(Unexpected)
+    failure: Schema.NullOr(Unexpected),
+    refusal: Schema.NullOr(AccountExists)
   }),
   message: SignUpMessage
 }).make({
@@ -156,7 +157,8 @@ export const SignUpPageNoDeps = Html.component({
     sentTo: null,
     noticeShown: false,
     sendable: true,
-    failure: null
+    failure: null,
+    refusal: null
   }),
   update: {
     UpdatedName: ($, { value }) =>
@@ -177,6 +179,7 @@ export const SignUpPageNoDeps = Html.component({
         // An invalid form sends nothing. The password is emptied; the name and email stay, and the errors show.
         onNone: () =>
           $.evolve({
+            refusal: null,
             form: SignUpForm.submit(
               SignUpForm.init({
                 name: $.model.form.values.name,
@@ -188,10 +191,21 @@ export const SignUpPageNoDeps = Html.component({
         onSome: ({ name, email, password }) =>
           $.model.submitting
             ? $.model
-            : $.evolve({ form, submitting: true, failure: null })
+            : $.evolve({ form, submitting: true, failure: null, refusal: null })
               .run(SignUp.make({ authRequestId: $.model.authRequestId, name, email, password }))
       })
     },
+    // The password is cleared and the name and email kept; the banner says why.
+    RefusedSignUp: ($, { refusal }) =>
+      $.evolve({
+        submitting: false,
+        refusal,
+        form: SignUpForm.init({
+          name: $.model.form.values.name,
+          email: $.model.form.values.email,
+          password: Redacted.make("")
+        })
+      }),
     ClickedContinueWithGoogle: ($) =>
       $.run(
         AssignLocation.make({
@@ -210,14 +224,16 @@ export const SignUpPageNoDeps = Html.component({
         sentTo: null,
         noticeShown: false,
         sendable: true,
+        refusal: null,
         form: SignUpForm.init({
           name: $.model.form.values.name,
           email: "",
           password: Redacted.make("")
         })
       }),
+    // The new link goes to the refused email, so the Check your email page shows that email.
     ClickedSendNewLink: ($, { email }) =>
-      $.evolve({ noticeShown: true, sendable: false })
+      $.evolve({ sentTo: email, refusal: null, noticeShown: true, sendable: false })
         .run(SendNewLink.make({ authRequestId: $.model.authRequestId, email }), Cooldown.make()),
     SentNewLink: ($) => $.model,
     CooldownEnded: ($) =>
@@ -271,6 +287,37 @@ export const SignUpPageNoDeps = Html.component({
     const emailError = fields.email._tag === "Invalid" ? fields.email.errors[0] : undefined
     const passwordError = fields.password._tag === "Invalid" ? fields.password.errors[0] : undefined
     const query = { auth_request_id: model.authRequestId, client_id: model.clientId }
+    const refusal = model.refusal
+
+    // The links carry the refused email, not the one in the field now.
+    const banner = refusal === null
+      ? null
+      : h.div.attr("role", "alert").class("alert alert-bad").children(
+        refusal.state === "password"
+          ? h.span.children(
+            "This email already has an account. ",
+            h.a
+              .attr("href", withQuery("/login", { ...query, email: refusal.email }))
+              .children("Sign in"),
+            ", or ",
+            h.a
+              .attr("href", withQuery("/reset-password", { ...query, email: refusal.email }))
+              .children("reset your password"),
+            "."
+          )
+          : refusal.state === "google"
+          ? h.span.children(
+            "This email already has an account. It signs in with Google, so use Continue with Google below."
+          )
+          : h.span.children(
+            "You already started creating an account with this email. Open the link we sent you, or ",
+            h.button
+              .attr("type", "button")
+              .on("click", SignUpMessage.ClickedSendNewLink({ email: refusal.email }))
+              .children("send a new link"),
+            "."
+          )
+      )
 
     return SplitLayout(h, {
       brand,
@@ -285,6 +332,7 @@ export const SignUpPageNoDeps = Html.component({
               " when you're done."
             )
         ),
+        banner,
         h.form.attr("novalidate", "").on("submit", SignUpMessage.SubmittedSignUp()).class("form").children(
           h.div.class("field").children(
             h.label.attr("for", "name").children("Name"),

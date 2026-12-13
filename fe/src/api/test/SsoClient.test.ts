@@ -1,4 +1,4 @@
-import { InvalidCredentials, NotSignedIn, Unexpected } from "@sso/contract"
+import { AccountExists, InvalidCredentials, NotSignedIn, Unexpected } from "@sso/contract"
 import { assert, it } from "@effect/vitest"
 import { Effect, Layer } from "effect"
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http"
@@ -50,4 +50,20 @@ it.effect("an answer the contract doesn't name is Unexpected, without a Referenc
     assert.strictEqual((error as Unexpected).reference, "")
   }).pipe(
     Effect.provide(answering(400, { error: "bad request" }))
+  ))
+
+it.effect("a sign-up with an email that has an account is a failure that says which account", () =>
+  Effect.gen(function*() {
+    const sso = yield* SsoClient
+    const error = yield* Effect.flip(
+      sso.signUp({ name: "Ada Lovelace", email: "ada@example.com", password: "correct horse battery" })
+    )
+
+    assert.instanceOf(error, AccountExists)
+    assert.strictEqual((error as AccountExists).state, "google")
+    assert.strictEqual((error as AccountExists).email, "ada@example.com")
+  }).pipe(
+    Effect.provide(
+      answering(409, { _tag: "AccountExists", message: "exists", email: "ada@example.com", state: "google" })
+    )
   ))

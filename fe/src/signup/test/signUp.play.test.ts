@@ -1,4 +1,5 @@
 import {
+  AccountExists,
   EmailNotConfirmed,
   LinkExpired,
   NotSignedIn,
@@ -227,6 +228,222 @@ it.layer(AppTest(fromVoca, { signUp: () => Effect.never }), { buildPerTest: true
         yield* play.click(createAccount)
 
         yield* play.expect(HtmlLocator.role("button", { name: "Creating account…" })).toBeDisabled()
+      }))
+  }
+)
+
+// The banner over the form: its whole text, and what is in it.
+const banner = HtmlLocator.role("alert")
+const bannerLinks = Locator.tag("a").pipe(Locator.inside(banner))
+const bannerLink = (linkName: string) => HtmlLocator.role("link", { name: linkName }).pipe(Locator.inside(banner))
+const bannerSendNewLink = HtmlLocator.role("button", { name: "send a new link" }).pipe(Locator.inside(banner))
+
+// Go's answer to a sign-up with an email that already has an Account.
+const refusing = (state: AccountExists["state"]): Partial<SsoClient["Service"]> => ({
+  signUp: (request) => {
+    signUps.push(request)
+    return Effect.fail(new AccountExists({ message: "exists", email: "ada@example.com", state }))
+  }
+})
+
+// On the form, the name and email as typed, and the password empty.
+const wantFormKept = (play: HtmlPlay.HtmlPlay<any, any, any, any>) =>
+  Effect.gen(function*() {
+    yield* play.expect(createHeading).toExist()
+    yield* play.expect(name).toHaveValue("Ada Lovelace")
+    yield* play.expect(email).toHaveValue("ada@example.com")
+    yield* play.expect(password).toHaveValue("")
+    yield* play.expect(Locator.text("Use at least 8 characters.")).toBeAbsent()
+    yield* play.expect(createAccount).toBeDisabled(false)
+  })
+
+it.layer(AppTest(fromVoca, refusing("password")), { buildPerTest: true })(
+  "create your account, email has an account with a password",
+  (it) => {
+    it.effect("says so over the form and links to sign in and reset for the same app, with the email", () =>
+      Effect.gen(function*() {
+        const play = yield* HtmlPlay.make(App, appProps)
+
+        yield* fillIn(play)
+        yield* play.click(createAccount)
+
+        yield* play.expect(banner).toHaveText("This email already has an account. Sign in, or reset your password.")
+        yield* play
+          .expect(bannerLink("Sign in"))
+          .toHaveAttribute("href", "/login?auth_request_id=ar1&client_id=voca&email=ada%40example.com")
+        yield* play
+          .expect(bannerLink("reset your password"))
+          .toHaveAttribute("href", "/reset-password?auth_request_id=ar1&client_id=voca&email=ada%40example.com")
+
+        yield* wantFormKept(play)
+        assert.strictEqual(signUps.length, 1)
+        assert.deepStrictEqual(sentLinks, [])
+      }))
+
+    it.effect("keeps the links on the refused email while another is typed", () =>
+      Effect.gen(function*() {
+        const play = yield* HtmlPlay.make(App, appProps)
+
+        yield* fillIn(play)
+        yield* play.click(createAccount)
+        yield* play.type(email, "grace@example.com")
+
+        yield* play
+          .expect(bannerLink("Sign in"))
+          .toHaveAttribute("href", "/login?auth_request_id=ar1&client_id=voca&email=ada%40example.com")
+      }))
+
+    it.effect("drops the banner when Create account is pressed again, even with a field wrong", () =>
+      Effect.gen(function*() {
+        const play = yield* HtmlPlay.make(App, appProps)
+
+        yield* fillIn(play)
+        yield* play.click(createAccount)
+        yield* play.expect(banner).toExist()
+
+        yield* play.click(createAccount)
+
+        yield* play.expect(Locator.text("Use at least 8 characters.")).toExist()
+        yield* play.expect(banner).toBeAbsent()
+        assert.strictEqual(signUps.length, 1)
+      }))
+  }
+)
+
+it.layer(
+  AppTest(fromVoca, {
+    signUp: (request) => {
+      signUps.push(request)
+      return signUps.length === 1
+        ? Effect.fail(new AccountExists({ message: "exists", email: "ada@example.com", state: "password" }))
+        : Effect.never
+    }
+  }),
+  { buildPerTest: true }
+)("create your account, pressed again after the banner", (it) => {
+  it.effect("drops the banner while the next sign-up is sent", () =>
+    Effect.gen(function*() {
+      const play = yield* HtmlPlay.make(App, appProps)
+
+      yield* fillIn(play)
+      yield* play.click(createAccount)
+      yield* play.expect(banner).toExist()
+
+      yield* play.type(email, "grace@example.com")
+      yield* play.type(password, "correct horse battery")
+      yield* play.click(createAccount)
+
+      yield* play.expect(HtmlLocator.role("button", { name: "Creating account…" })).toBeDisabled()
+      yield* play.expect(banner).toBeAbsent()
+      assert.strictEqual(signUps.length, 2)
+    }))
+})
+
+it.layer(AppTest(fromVoca, refusing("google")), { buildPerTest: true })(
+  "create your account, email has an account that signs in with Google",
+  (it) => {
+    it.effect("points to Continue with Google, without links", () =>
+      Effect.gen(function*() {
+        const play = yield* HtmlPlay.make(App, appProps)
+
+        yield* fillIn(play)
+        yield* play.click(createAccount)
+
+        yield* play
+          .expect(banner)
+          .toHaveText("This email already has an account. It signs in with Google, so use Continue with Google below.")
+        yield* play.expect(bannerLinks).toBeAbsent()
+        yield* play.expect(bannerSendNewLink).toBeAbsent()
+
+        yield* wantFormKept(play)
+        assert.deepStrictEqual(sentLinks, [])
+      }))
+  }
+)
+
+it.layer(AppTest(fromVoca, refusing("unconfirmed")), { buildPerTest: true })(
+  "create your account, email has an account that isn't confirmed",
+  (it) => {
+    it.effect("offers a new link and sends none by itself", () =>
+      Effect.gen(function*() {
+        const play = yield* HtmlPlay.make(App, appProps)
+
+        yield* fillIn(play)
+        yield* play.click(createAccount)
+
+        yield* play
+          .expect(banner)
+          .toHaveText(
+            "You already started creating an account with this email. Open the link we sent you, or send a new link."
+          )
+        yield* play.expect(bannerLinks).toBeAbsent()
+
+        yield* wantFormKept(play)
+        assert.deepStrictEqual(sentLinks, [])
+      }))
+
+    it.effect("sends the new link to the refused email, shows Check your email and waits a minute", () =>
+      Effect.gen(function*() {
+        const play = yield* HtmlPlay.make(App, appProps)
+
+        yield* fillIn(play)
+        yield* play.click(createAccount)
+        yield* play.type(email, "grace@example.com")
+
+        yield* play.click(bannerSendNewLink)
+
+        yield* play.expect(checkHeading).toExist()
+        yield* play.expect(Locator.text("ada@example.com")).toExist()
+        yield* play.expect(notice).toExist()
+        assert.deepStrictEqual(sentLinks, [{ authRequestId: "ar1", email: "ada@example.com" }])
+
+        yield* wantInactiveForAMinute(play)
+      }))
+
+    it.effect("drops the banner when going back to the form for a different email", () =>
+      Effect.gen(function*() {
+        const play = yield* HtmlPlay.make(App, appProps)
+
+        yield* fillIn(play)
+        yield* play.click(createAccount)
+        yield* play.click(bannerSendNewLink)
+        yield* play.click(useDifferentEmail)
+
+        yield* play.expect(createHeading).toExist()
+        yield* play.expect(name).toHaveValue("Ada Lovelace")
+        yield* play.expect(banner).toBeAbsent()
+      }))
+  }
+)
+
+it.layer(AppTest("/sign-up", refusing("password")), { buildPerTest: true })(
+  "create your account, email has an account, opened directly",
+  (it) => {
+    it.effect("links with the email only", () =>
+      Effect.gen(function*() {
+        const play = yield* HtmlPlay.make(App, appProps)
+
+        yield* fillIn(play)
+        yield* play.click(createAccount)
+
+        yield* play.expect(bannerLink("Sign in")).toHaveAttribute("href", "/login?email=ada%40example.com")
+        yield* play
+          .expect(bannerLink("reset your password"))
+          .toHaveAttribute("href", "/reset-password?email=ada%40example.com")
+      }))
+  }
+)
+
+it.layer(AppTest("/login?auth_request_id=ar1&client_id=voca&email=ada%40example.com"), { buildPerTest: true })(
+  "sign in, opened from the banner",
+  (it) => {
+    it.effect("shows the sign-in page for the same app with the email filled in", () =>
+      Effect.gen(function*() {
+        const play = yield* HtmlPlay.make(App, appProps)
+
+        yield* play.expect(HtmlLocator.role("heading", { name: "Welcome back" })).toExist()
+        yield* play.expect(Locator.text("Voca")).toExist()
+        yield* play.expect(email).toHaveValue("ada@example.com")
       }))
   }
 )
