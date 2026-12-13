@@ -16,6 +16,8 @@ var (
 	ErrEmailHasPasswordAccount  = errors.New("email belongs to an account that signs in with a password")
 	ErrConfirmationLinkNotFound = errors.New("confirmation link not found")
 	ErrConfirmationLinkExpired  = errors.New("confirmation link expired, used or revoked")
+	ErrResetLinkNotFound        = errors.New("reset link not found")
+	ErrResetLinkExpired         = errors.New("reset link expired, used or revoked")
 )
 
 // Lockout policy.
@@ -45,6 +47,17 @@ type ConfirmationLinkReader interface {
 	Newest(ctx context.Context, accountID int64) (*ConfirmationLink, error)
 }
 
+// ResetLinkReader finds Reset Links and notices. Each method returns ErrResetLinkNotFound when
+// there is none.
+type ResetLinkReader interface {
+	// FindByTokenHash reads a link without locking it, for a check that changes nothing.
+	FindByTokenHash(ctx context.Context, tokenHash []byte) (*ResetLink, error)
+	// LockByTokenHash locks the link, since the caller goes on to use it.
+	LockByTokenHash(ctx context.Context, tokenHash []byte) (*ResetLink, error)
+	// Newest returns the Account's newest row, a link or a notice, used or not.
+	Newest(ctx context.Context, accountID int64) (*ResetLink, error)
+}
+
 // SignInFailureStore records and lists Sign-in Failures for an email.
 type SignInFailureStore interface {
 	Record(ctx context.Context, email string, at time.Time) error
@@ -67,6 +80,7 @@ type UnitOfWork interface {
 type Tx interface {
 	Accounts() AccountReader
 	Links() ConfirmationLinkReader
+	Resets() ResetLinkReader
 	CreateGoogleAccount(ctx context.Context, account *Account, providerSubject string) error
 	CreatePasswordAccount(ctx context.Context, account *Account) error
 	UpdateProfile(ctx context.Context, account *Account) error
@@ -75,6 +89,22 @@ type Tx interface {
 	// RevokeConfirmationLinks revokes the Account's links that are neither used nor revoked yet.
 	RevokeConfirmationLinks(ctx context.Context, accountID int64, at time.Time) error
 	MarkConfirmationLinkUsed(ctx context.Context, link *ConfirmationLink) error
+	// LockAccountByEmail locks the live Account of an email, the password one first, and returns it.
+	LockAccountByEmail(ctx context.Context, email string) (*Account, error)
+	// LockAccountByID locks the live Account with the given ID and returns it.
+	LockAccountByID(ctx context.Context, id int64) (*Account, error)
+	CreateResetLink(ctx context.Context, link *ResetLink) error
+	// RevokeResetLinks revokes the Account's reset links that are neither used nor revoked yet.
+	RevokeResetLinks(ctx context.Context, accountID int64, at time.Time) error
+	MarkResetLinkUsed(ctx context.Context, link *ResetLink) error
+	// ChangePassword saves the Account's password hash and its email confirmation.
+	ChangePassword(ctx context.Context, account *Account) error
+	// ClearSignInFailures clears the email's Sign-in Failures that are not cleared yet, so the email
+	// is no longer locked out.
+	ClearSignInFailures(ctx context.Context, email string, at time.Time) error
+	// EndSessions ends every SSO Session of the Account that is still live, and owes the Clients
+	// their logout notices.
+	EndSessions(ctx context.Context, accountID int64, at time.Time) error
 	Commit() error
 	Rollback() error
 }

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/arvinpaundra/sso/internal/domain/identity"
+	infrasession "github.com/arvinpaundra/sso/internal/infrastructure/session"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -80,14 +81,7 @@ func NewRepository(db *gorm.DB) *Repository {
 }
 
 func (r *Repository) FindByID(ctx context.Context, id int64) (*identity.Account, error) {
-	var row accountModel
-
-	err := r.db.WithContext(ctx).
-		Where("id = ? AND deleted_at IS NULL", id).
-		Take(&row).
-		Error
-
-	return toAccount(row, err)
+	return findByID(r.db.WithContext(ctx), id, false)
 }
 
 func (r *Repository) FindByPasswordEmail(ctx context.Context, email string) (*identity.Account, error) {
@@ -104,18 +98,44 @@ func (r *Repository) FindByPasswordEmail(ctx context.Context, email string) (*id
 // FindByEmail returns the live Account of an email, the password Account first. The subquery
 // tells whether a Google Identity is linked to it.
 func (r *Repository) FindByEmail(ctx context.Context, email string) (*identity.Account, error) {
+	return findByEmail(r.db.WithContext(ctx), email, false)
+}
+
+// findByEmail reads the live Account of an email, the password one first. It locks the row when
+// asked to.
+func findByEmail(db *gorm.DB, email string, lock bool) (*identity.Account, error) {
 	var row accountModel
 
-	err := r.db.WithContext(ctx).
+	query := db.
 		Select(
 			"accounts.*, EXISTS (SELECT 1 FROM identities WHERE identities.account_id = accounts.id "+
 				"AND identities.provider = ? AND identities.deleted_at IS NULL) AS signs_in_with_google",
 			identity.ProviderGoogle,
 		).
 		Where("accounts.email = ? AND accounts.deleted_at IS NULL", email).
-		Order("accounts.password_hash IS NULL, accounts.id").
-		Take(&row).
-		Error
+		Order("accounts.password_hash IS NULL, accounts.id")
+
+	if lock {
+		query = query.Clauses(clause.Locking{Strength: "UPDATE"})
+	}
+
+	err := query.Take(&row).Error
+
+	return toAccount(row, err)
+}
+
+// findByID reads the live Account with the given ID. It locks the row when asked to.
+func findByID(db *gorm.DB, id int64, lock bool) (*identity.Account, error) {
+	var row accountModel
+
+	query := db.
+		Where("id = ? AND deleted_at IS NULL", id)
+
+	if lock {
+		query = query.Clauses(clause.Locking{Strength: "UPDATE"})
+	}
+
+	err := query.Take(&row).Error
 
 	return toAccount(row, err)
 }
@@ -226,6 +246,107 @@ func (t *transaction) Accounts() identity.AccountReader {
 
 func (t *transaction) Links() identity.ConfirmationLinkReader {
 	return &Repository{db: t.db}
+}
+
+func (t *transaction) Resets() identity.ResetLinkReader {
+	return &ResetLinks{db: t.db}
+}
+
+// LockAccountByEmail locks the live Account of the email, so that the requests for it run one at a time.
+func (t *transaction) LockAccountByEmail(ctx context.Context, email string) (*identity.Account, error) {
+	return findByEmail(t.db.WithContext(ctx), email, true)
+}
+
+// LockAccountByID locks the live Account with the given ID.
+func (t *transaction) LockAccountByID(ctx context.Context, id int64) (*identity.Account, error) {
+	return findByID(t.db.WithContext(ctx), id, true)
+}
+
+// ChangePassword writes the password hash and the email confirmation of an Account. It names its
+// columns, so that the update can never touch the rest of the row.
+func (t *transaction) ChangePassword(ctx context.Context, account *identity.Account) error {
+	err := t.db.WithContext(ctx).
+		Model(&accountModel{}).
+		Where("id = ? AND deleted_at IS NULL", account.ID).
+		Updates(map[string]any{
+			"password_hash":      account.PasswordHash,
+			"email_confirmed_at": account.EmailConfirmedAt,
+			"updated_at":         gorm.Expr("now()"),
+		}).
+		Error
+	if err != nil {
+		return fmt.Errorf("change account password: %w", err)
+	}
+
+	return nil
+}
+
+// ClearSignInFailures stamps cleared_at on the email's failures that are not cleared yet. The rows are
+// kept, so the history of failures stays.
+func (t *transaction) ClearSignInFailures(ctx context.Context, email string, at time.Time) error {
+	err := t.db.WithContext(ctx).
+		Model(&signInFailureModel{}).
+		Where("email = ? AND cleared_at IS NULL", email).
+		Updates(map[string]any{"cleared_at": at}).
+		Error
+	if err != nil {
+		return fmt.Errorf("clear sign-in failures: %w", err)
+	}
+
+	return nil
+}
+
+// EndSessions ends the Account's live SSO Sessions in this transaction, with the logout notices they owe.
+func (t *transaction) EndSessions(ctx context.Context, accountID int64, at time.Time) error {
+	return infrasession.RevokeAccountSessions(t.db.WithContext(ctx), accountID, at)
+}
+
+// CreateResetLink inserts a reset link or a notice. The row gets its ID.
+func (t *transaction) CreateResetLink(ctx context.Context, link *identity.ResetLink) error {
+	row := resetLinkModel{
+		TokenHash:     link.TokenHash,
+		AccountID:     link.AccountID,
+		ClientID:      link.ClientID,
+		AuthRequestID: link.AuthRequestID,
+		CreatedAt:     link.CreatedAt,
+		ExpiresAt:     link.ExpiresAt,
+	}
+
+	if err := t.db.WithContext(ctx).Create(&row).Error; err != nil {
+		return fmt.Errorf("insert reset link: %w", err)
+	}
+
+	link.ID = row.ID
+
+	return nil
+}
+
+// RevokeResetLinks stamps revoked_at on the Account's reset links that are neither used nor revoked.
+func (t *transaction) RevokeResetLinks(ctx context.Context, accountID int64, at time.Time) error {
+	err := t.db.WithContext(ctx).
+		Model(&resetLinkModel{}).
+		Where("account_id = ? AND used_at IS NULL AND revoked_at IS NULL", accountID).
+		Updates(map[string]any{"revoked_at": at}).
+		Error
+	if err != nil {
+		return fmt.Errorf("revoke reset links: %w", err)
+	}
+
+	return nil
+}
+
+// MarkResetLinkUsed stamps used_at with the time the domain set on the link.
+func (t *transaction) MarkResetLinkUsed(ctx context.Context, link *identity.ResetLink) error {
+	err := t.db.WithContext(ctx).
+		Model(&resetLinkModel{}).
+		Where("id = ?", link.ID).
+		Updates(map[string]any{"used_at": link.UsedAt}).
+		Error
+	if err != nil {
+		return fmt.Errorf("mark reset link used: %w", err)
+	}
+
+	return nil
 }
 
 // CreatePasswordAccount inserts an Account that signs in with a password. The Account gets its ID.

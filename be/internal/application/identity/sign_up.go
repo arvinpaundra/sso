@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/url"
 
 	"github.com/arvinpaundra/sso/internal/domain/clock"
 	"github.com/arvinpaundra/sso/internal/domain/identity"
@@ -158,13 +157,7 @@ func (u *SignUp) sendAccountExists(
 	hasClient bool,
 	authRequestID string,
 ) error {
-	query := ""
-	if hasClient {
-		query = "?" + url.Values{
-			"auth_request_id": {authRequestID},
-			"client_id":       {client.PublicID},
-		}.Encode()
-	}
+	query := clientQuery(client, hasClient, authRequestID)
 
 	err := u.mailer.SendAccountExists(ctx, identity.AccountExistsEmail{
 		To:                existing.Email,

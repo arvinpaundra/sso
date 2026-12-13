@@ -4,7 +4,6 @@ package signup
 import (
 	"net/http"
 
-	appclient "github.com/arvinpaundra/sso/internal/application/client"
 	appgrant "github.com/arvinpaundra/sso/internal/application/grant"
 	appidentity "github.com/arvinpaundra/sso/internal/application/identity"
 	appsession "github.com/arvinpaundra/sso/internal/application/session"
@@ -18,10 +17,7 @@ type Deps struct {
 	ConfirmEmail         *appidentity.ConfirmEmail
 	SendConfirmationLink *appidentity.SendConfirmationLink
 	StartSession         *appsession.StartSession
-	CompleteAuthRequest  *appgrant.CompleteAuthRequest
-	GetClient            *appclient.GetClient
-	CallbackURL          func(authRequestID string) string // the provider's callback that issues the code
-	Issuer               string
+	RedirectAfterSignIn  *appgrant.RedirectAfterSignIn
 	Logger               *zap.Logger
 }
 

@@ -60,6 +60,18 @@ func (a *Account) ConfirmEmail(at time.Time) {
 	}
 }
 
+// HasPassword reports whether the Account signs in with a password.
+func (a *Account) HasPassword() bool {
+	return a.PasswordHash != ""
+}
+
+// ChangePassword sets the password hash and confirms the email, since the reset went to it. A
+// confirmed email keeps its first time.
+func (a *Account) ChangePassword(passwordHash string, at time.Time) {
+	a.PasswordHash = passwordHash
+	a.ConfirmEmail(at)
+}
+
 // NormalizeEmail trims and lower-cases an email, so that one address always reaches one row.
 func NormalizeEmail(email string) string {
 	return strings.ToLower(strings.TrimSpace(email))

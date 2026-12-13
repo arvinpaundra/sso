@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
 
 	"github.com/arvinpaundra/sso/internal/domain/identity"
 )
@@ -66,6 +67,19 @@ func brandOf(client ClientRef, hasClient bool) identity.Brand {
 	}
 
 	return client.Brand
+}
+
+// clientQuery is the query that carries the Auth Request and the Client into a link in an email. Without
+// a live Client there is nothing to carry, so the query is empty.
+func clientQuery(client ClientRef, hasClient bool, authRequestID string) string {
+	if !hasClient {
+		return ""
+	}
+
+	return "?" + url.Values{
+		"auth_request_id": {authRequestID},
+		"client_id":       {client.PublicID},
+	}.Encode()
 }
 
 // confirmationURL is the link in the confirmation email: the sign-in app's page, with the token in
